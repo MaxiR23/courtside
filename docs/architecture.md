@@ -517,6 +517,10 @@ Recorded in [`adr/0086-admin-access-through-session-manager.md`](adr/0086-admin-
 
 - **Admin access**: the production machine has no inbound port for administration. Admin access and `scripts/deploy.sh` go through AWS Systems Manager Session Manager with SSH tunneled inside it (`AWS-StartSSHSession`); the operator signs in with `aws login` first, and the machine has an instance role with only `AmazonSSMManagedInstanceCore` and a running SSM Agent. Port 80 stays open. ADR 0079 is not edited beyond its status line.
 
+Recorded in [`adr/0087-cup-seeds-from-the-tiebreakers.md`](adr/0087-cup-seeds-from-the-tiebreakers.md):
+
+- **Cup seeds**: seeds 1 to 3 of a conference are its group winners (each group's `won_group` row, else its leader by table position) ranked by group win percentage, then point differential, then points scored, then table order; the wild card is the `wild_card` row, else the best other row by the same ranking. The wild card list ranks the other rows the same way with the wild card first, a side's `standing.seed` is that seed (1 to 4, else null) and a quarterfinal goes to `qf-1` when it has seed 1 or the wild card. The conference table's row order is never read as a seed. Supersedes the seeding rule of ADR 0028.
+
 ## Future
 
 - The shape of an undecided All-Star game: verify against the source when the next edition is scheduled whether its sides come with neither a code nor a name, as ADR 0039 assumes.

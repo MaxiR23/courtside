@@ -63,7 +63,7 @@ Conventions:
 | `SlotAccent`     | `top`, `bottom`: hex / null: the resolved color of each side; the smaller seed goes first in the pair rule, then the home side of the game, then the top side; null for a side with no team or no identity ([ADR 0072](../adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md)) |
 | `SlotId`         | `east-qf-1`, `east-qf-2`, `east-sf`, `final`, `west-sf`, `west-qf-1`, `west-qf-2`                                                                                        |
 | `SlotSide`       | `label`: `SlotLabel`; `rule`: `SlotRule`; `known`; `team`: `Opponent` / null; `projected`: `Projection` / null (never both a team and a projection); `standing`: `SideStanding` / null (set only with a team) |
-| `SideStanding`   | `seed` (1 to 4, 4 is the wild card, null below row 4); `group`: `CupGroupName` / null; `wins`, `losses` (the team's conference table row)                               |
+| `SideStanding`   | `seed` (1 to 4, 4 is the wild card, null for any other team; rule 9); `group`: `CupGroupName` / null; `wins`, `losses` (the team's conference table row)                               |
 | `SlotLabel`      | `key`: `SlotLabelKey` (`seed`, `wild_card`, `quarterfinal_winner`, `semifinal_winner`); `conference`; `seed` (1 to 3, null); `quarterfinal` (1 to 2, null)                |
 | `SlotRule`       | `best_group_winner`, `second_best_group_winner`, `third_best_group_winner`, `best_non_winner`, `quarterfinal_winner`, `semifinal_winner`                                 |
 | `Projection`     | `team`: `Opponent`, `wins`, `losses`: the team that leads today, drawn as "Currently XXX (W-L)"                                                                          |
@@ -121,10 +121,16 @@ the [standings feed](standings.md), the [team feed](team.md) and the
    such as `2-1`. `tag` comes from the clinch letter only: `y` is `won_group`,
    `x` is `wild_card`, `e` is `eliminated`; an unknown letter is null and is
    logged with the team code.
-9. **Seeds.** Rows 1 to 3 of a conference table are seeds 1 to 3 and row 4 is
-   the wild card.
+9. **Seeds.** Seeds 1 to 3 of a conference are its group winners (each group's
+   `won_group` row, else its leader by table position) ranked by group win
+   percentage, then point differential, then points scored, then table order;
+   the wild card is the `wild_card` row, else the best other row by the same
+   ranking ([ADR 0087](../adr/0087-cup-seeds-from-the-tiebreakers.md)). The
+   table's row order is not a seed order, and its `position` is the team's rank
+   in its group.
 10. **Wild card.** Per conference, East then West: the conference table's rows
-    from the fourth on, ranked from 1. `group` is the team's group.
+    other than the three group winners of rule 9: the wild card first, then by
+    the ranking of rule 9, ranked from 1. `group` is the team's group.
 11. **Bracket.** The 7 slots in `SlotId` order. Unscheduled sides carry these
     labels and rules:
     - Quarterfinal 1: top is seed 1 (`best_group_winner`), bottom is the wild
@@ -142,8 +148,8 @@ the [standings feed](standings.md), the [team feed](team.md) and the
 13. **Semifinal and final sides.** `known` is true and `team` is the winner when
     the feeder slot's game is final.
 14. **Scheduled games.** A quarterfinal goes to its conference (from the draw),
-    to `qf-1` when one of its teams is the conference's seed 1 or wild card, and
-    to `qf-2` otherwise. A semifinal goes to its conference's `sf`, and the
+    to `qf-1` when one of its teams is the conference's seed 1 or wild card
+    (rule 9), and to `qf-2` otherwise. A semifinal goes to its conference's `sf`, and the
     championship to `final`. A scheduled slot has `game` set, its sides' `team`
     from the game and `projected` null. `top` is the game's team that matches the
     top feeder (the seed, the quarterfinal 1 winner, the East team), else the
@@ -153,7 +159,7 @@ the [standings feed](standings.md), the [team feed](team.md) and the
     with no game add nothing.
 16. **Champion.** When `complete`, the winner of the championship.
 17. **Standing.** A side with a team carries its conference table row as
-    `standing`: `seed` is the row, 1 to 4, and null below row 4; `group` is the
+    `standing`: `seed` is the team's seed of rule 9, 1 to 4, and null for any other team; `group` is the
     team's group from the draw; `wins` and `losses` are the row's. A team in no
     table row has none, and a projected side has none (its record is in
     `projected`).

@@ -1,6 +1,6 @@
 # 0028. Cup feed
 
-- Status: Superseded by 0066 for the team feed's Cup group table reads only
+- Status: Superseded by 0066 for the team feed's Cup group table reads only, and by 0087 for the seeding rule only
 - Date: 2026-10-13
 
 ## Context

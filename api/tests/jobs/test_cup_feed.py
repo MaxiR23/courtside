@@ -11,7 +11,9 @@
 # - A round with fewer than its full games, all final, is not final
 # - A complete Cup has the champion and four complete stages
 # - Missing table values are null, and a row with no clinch has a null tag
-# - The wild card standings of each conference, ranked from the fourth row
+# - The wild card standings of each conference: the wild card first, then the other rows that are not group winners, by the tiebreakers
+# - Seeds 1 to 3 are the group winners ranked by win percentage, point differential, points scored, then table order; the wild card is the tag, else the best other row; a group with no tag projects its leader by table position (ADR 0087)
+# - The 2026-27 tables, in the provider's order, build and place the quarterfinals in their seeded slots
 # - Unscheduled knockout slots carry their labels, rules and the current leaders with their records
 # - Known sides carry their standing (seed, group and record), a semifinal side its winner's, and a projected or empty side has none
 # - A final game keeps its period and a scheduled game has none
@@ -365,6 +367,147 @@ def slot(feed: CupFeed, slot_id: SlotId) -> BracketSlot:
     return next(s for s in feed.bracket if s.id is slot_id)
 
 
+GROUPS_2027: dict[tuple[Conference, str], list[str]] = {
+    (EAST, "A"): ["MIL", "BKN", "TOR", "DET", "ORL"],
+    (EAST, "B"): ["IND", "NYK", "CLE", "PHI", "MIA"],
+    (EAST, "C"): ["CHA", "CHI", "WAS", "ATL", "BOS"],
+    (WEST, "A"): ["DAL", "UTA", "PHX", "HOU", "DEN"],
+    (WEST, "B"): ["NOP", "LAC", "OKC", "MEM", "MIN"],
+    (WEST, "C"): ["SAC", "SAS", "POR", "GSW", "LAL"],
+}
+_Y, _X, _E = CupTag.WON_GROUP, CupTag.WILD_CARD, CupTag.ELIMINATED
+# code, wins, losses, position, point differential, points for, tag: the 2026-27
+# conference tables in the provider's row order.
+ROWS_2027: dict[Conference, list[tuple[str, int, int, int, float, float, CupTag]]] = {
+    EAST: [
+        ("ATL", 3, 1, 1, 22, 447, _Y),
+        ("DET", 3, 1, 1, 46, 429, _Y),
+        ("PHI", 3, 1, 1, 12, 415, _Y),
+        ("BOS", 3, 1, 2, 67, 461, _X),
+        ("MIL", 0, 4, 5, -44, 401, _E),
+        ("CHA", 0, 4, 5, -71, 361, _E),
+        ("IND", 1, 3, 4, -51, 437, _E),
+        ("BKN", 1, 3, 4, -35, 409, _E),
+        ("NYK", 1, 3, 5, 9, 423, _E),
+        ("CLE", 2, 2, 3, 2, 470, _E),
+        ("WAS", 2, 2, 3, -2, 441, _E),
+        ("CHI", 2, 2, 4, -16, 422, _E),
+        ("MIA", 3, 1, 2, 28, 490, _E),
+        ("TOR", 3, 1, 2, 34, 464, _E),
+        ("ORL", 3, 1, 3, -1, 427, _E),
+    ],
+    WEST: [
+        ("DAL", 4, 0, 1, 40, 461, _Y),
+        ("POR", 3, 1, 1, 34, 470, _Y),
+        ("MEM", 3, 1, 1, 23, 468, _Y),
+        ("SAS", 3, 1, 2, 51, 457, _X),
+        ("UTA", 0, 4, 5, -42, 426, _E),
+        ("PHX", 1, 3, 4, -13, 444, _E),
+        ("SAC", 0, 4, 5, -49, 430, _E),
+        ("HOU", 2, 2, 3, 5, 476, _E),
+        ("NOP", 1, 3, 4, -42, 445, _E),
+        ("LAC", 1, 3, 5, -44, 415, _E),
+        ("DEN", 3, 1, 2, 10, 481, _E),
+        ("GSW", 2, 2, 3, -24, 420, _E),
+        ("OKC", 2, 2, 3, 29, 472, _E),
+        ("LAL", 2, 2, 4, -12, 421, _E),
+        ("MIN", 3, 1, 2, 34, 464, _E),
+    ],
+}
+QUARTERFINALS_2027 = [
+    pair("qe1", CupRound.QUARTERFINALS, "DET", "BOS", BASE + 20 * DAY),
+    pair("qe2", CupRound.QUARTERFINALS, "ATL", "PHI", BASE + 21 * DAY),
+    pair("qw1", CupRound.QUARTERFINALS, "DAL", "SAS", BASE + 22 * DAY),
+    pair("qw2", CupRound.QUARTERFINALS, "POR", "MEM", BASE + 23 * DAY),
+]
+
+
+def rows_2027(conference: Conference, *, tagged: bool = True) -> list[CupTableRow]:
+    return [
+        cup_row(
+            code,
+            wins,
+            losses,
+            position=position,
+            point_differential=differential,
+            points_for=points,
+            clincher=tag if tagged else None,
+        )
+        for code, wins, losses, position, differential, points, tag in ROWS_2027[
+            conference
+        ]
+    ]
+
+
+def sources_2027(
+    pairs: Sequence[Pair],
+    *,
+    tagged: bool = True,
+    rows: dict[Conference, list[CupTableRow]] | None = None,
+) -> CupSources:
+    return CupSources(
+        season=2027,
+        group_teams=GROUPS_2027,
+        group_tables={key: CupTable(rows=[]) for key in GROUPS_2027},
+        conference_tables={
+            conference: CupTable(
+                rows=(
+                    rows[conference]
+                    if rows is not None
+                    else rows_2027(conference, tagged=tagged)
+                )
+            )
+            for conference in (EAST, WEST)
+        },
+        schedules=schedules_of(pairs),
+        past=False,
+    )
+
+
+def side_code(side: Any) -> str | None:
+    if side.team is not None:
+        return str(side.team.code)
+    if side.projected is not None:
+        return str(side.projected.team.code)
+    return None
+
+
+def seeds_of(feed: CupFeed, conference: Conference) -> list[str | None]:
+    """The teams of seeds 1, 2, 3 and the wild card, as the first slots show them."""
+    first = slot(feed, SlotId(f"{conference.value}-qf-1"))
+    second = slot(feed, SlotId(f"{conference.value}-qf-2"))
+    return [
+        side_code(first.top),
+        side_code(second.top),
+        side_code(second.bottom),
+        side_code(first.bottom),
+    ]
+
+
+def seeded(rows: list[CupTableRow]) -> list[str | None]:
+    """The East seeds a table gives, over the fixture groups, the west unchanged."""
+    conferences = {EAST: CupTable(rows=rows), WEST: sources().conference_tables[WEST]}
+    return seeds_of(build(group_pairs({}), conferences=conferences), EAST)
+
+
+def winners(*stats: tuple[int, int, float | None, float | None]) -> list[CupTableRow]:
+    """ATL, CLE and NYK (one per East group) as the group winners, with the given
+    (wins, losses, differential, points) in that table order."""
+    return [
+        cup_row(
+            code,
+            wins,
+            losses,
+            point_differential=differential,
+            points_for=points,
+            clincher=CupTag.WON_GROUP,
+        )
+        for code, (wins, losses, differential, points) in zip(
+            ("ATL", "CLE", "NYK"), stats, strict=True
+        )
+    ]
+
+
 # Group 1: the builder
 
 
@@ -507,7 +650,9 @@ def test_a_table_row_is_converted_to_the_contract_text_forms() -> None:
     assert row.tag is CupTag.WON_GROUP
 
 
-def test_the_wild_card_standings_of_each_conference_rank_from_the_fourth_row() -> None:
+def test_the_wild_card_standings_list_the_wild_card_first_then_the_other_non_winners() -> (
+    None
+):
     conferences = {
         conference: CupTable(
             rows=[
@@ -614,7 +759,9 @@ def test_known_sides_carry_their_standing_and_projected_or_empty_sides_have_none
     assert top.projected is not None and top.standing is None
 
 
-def test_a_team_below_the_fourth_row_has_a_null_seed() -> None:
+def test_a_team_that_is_neither_a_group_winner_nor_the_wild_card_has_a_null_seed() -> (
+    None
+):
     low = ORDER[EAST][6]
     row = next(r for r in sources().conference_tables[EAST].rows if r.code == low)
     assert row is not None
@@ -627,6 +774,143 @@ def test_a_team_below_the_fourth_row_has_a_null_seed() -> None:
 
     bottom = slot(feed, SlotId.EAST_QF_1).bottom
     assert bottom.standing is not None and bottom.standing.seed is None
+
+
+def test_the_2026_27_quarterfinals_build_and_go_to_their_seeded_slots() -> None:
+    feed = build_cup_feed(sources_2027(QUARTERFINALS_2027))
+
+    expected = {
+        SlotId.EAST_QF_1: ("qe1", "DET", "BOS"),
+        SlotId.EAST_QF_2: ("qe2", "ATL", "PHI"),
+        SlotId.WEST_QF_1: ("qw1", "DAL", "SAS"),
+        SlotId.WEST_QF_2: ("qw2", "POR", "MEM"),
+    }
+    for slot_id, (game_id, top, bottom) in expected.items():
+        placed = slot(feed, slot_id)
+        assert placed.game is not None and placed.game.id == game_id
+        assert (side_code(placed.top), side_code(placed.bottom)) == (top, bottom)
+    qf1, qf2 = slot(feed, SlotId.EAST_QF_1), slot(feed, SlotId.EAST_QF_2)
+    assert qf1.top.standing is not None and qf1.bottom.standing is not None
+    assert qf2.top.standing is not None and qf2.bottom.standing is not None
+    assert qf1.top.standing.seed == 1 and qf1.bottom.standing.seed == 4
+    assert qf2.top.standing.seed == 2 and qf2.bottom.standing.seed == 3
+
+
+def test_the_2026_27_seeds_follow_the_tiebreakers_not_the_row_order() -> None:
+    feed = build_cup_feed(sources_2027([]))
+
+    assert seeds_of(feed, EAST) == ["DET", "ATL", "PHI", "BOS"]
+    assert seeds_of(feed, WEST) == ["DAL", "POR", "MEM", "SAS"]
+    east, west = feed.wild_card
+    assert [r.team.code for r in east.rows] == [
+        "BOS",
+        "TOR",
+        "MIA",
+        "ORL",
+        "CLE",
+        "WAS",
+        "CHI",
+        "NYK",
+        "BKN",
+        "IND",
+        "MIL",
+        "CHA",
+    ]
+    assert [r.rank for r in east.rows] == list(range(1, 13))
+    assert [r.team.code for r in west.rows][:5] == ["SAS", "MIN", "DEN", "OKC", "HOU"]
+
+
+def test_a_better_group_win_percentage_is_seed_1_whatever_its_differential() -> None:
+    rows = winners((3, 1, 40, 400), (3, 1, 40, 400), (4, 0, 5, 300))
+
+    assert seeded(rows)[:3] == ["NYK", "ATL", "CLE"]
+
+
+def test_a_tie_on_win_percentage_goes_to_the_better_point_differential() -> None:
+    rows = winners((3, 1, 10, 400), (3, 1, 20, 400), (3, 1, 30, 400))
+
+    assert seeded(rows)[:3] == ["NYK", "CLE", "ATL"]
+
+
+def test_a_tie_on_differential_goes_to_more_points_scored() -> None:
+    rows = winners((3, 1, 10, 300), (3, 1, 10, 310), (3, 1, 10, 320))
+
+    assert seeded(rows)[:3] == ["NYK", "CLE", "ATL"]
+
+
+def test_a_tie_on_every_stat_keeps_the_table_order() -> None:
+    rows = winners((3, 1, 10, 300), (3, 1, 10, 300), (3, 1, 10, 300))
+
+    assert seeded(rows)[:3] == ["ATL", "CLE", "NYK"]
+
+
+def test_a_missing_differential_or_points_ranks_after_a_known_one() -> None:
+    no_differential = winners((3, 1, None, None), (3, 1, -50, 300), (3, 1, -60, 300))
+    no_points = winners((3, 1, 5, None), (3, 1, 5, 300), (3, 1, 5, 200))
+
+    assert seeded(no_differential)[:3] == ["CLE", "NYK", "ATL"]
+    assert seeded(no_points)[:3] == ["CLE", "NYK", "ATL"]
+
+
+def test_the_wild_card_tag_wins_over_a_better_untagged_non_winner() -> None:
+    rows = [
+        *winners((3, 1, 10, 300), (3, 1, 10, 300), (3, 1, 10, 300)),
+        cup_row("BKN", 4, 0, point_differential=50.0, points_for=500.0),
+        cup_row("BOS", 1, 3, clincher=CupTag.WILD_CARD),
+    ]
+    conferences = {EAST: CupTable(rows=rows), WEST: sources().conference_tables[WEST]}
+
+    feed = build(group_pairs({}), conferences=conferences)
+
+    assert seeds_of(feed, EAST)[3] == "BOS"
+    assert [r.team.code for r in feed.wild_card[0].rows] == ["BOS", "BKN"]
+
+
+def test_before_the_tags_each_groups_leader_by_position_and_the_best_non_leader_are_projected() -> (
+    None
+):
+    feed = build_cup_feed(sources_2027([], tagged=False))
+
+    qf1, qf2 = slot(feed, SlotId.EAST_QF_1), slot(feed, SlotId.EAST_QF_2)
+    assert qf1.top.projected is not None and qf1.bottom.projected is not None
+    assert (qf1.top.projected.team.code, qf1.bottom.projected.team.code) == (
+        "DET",
+        "BOS",
+    )
+    assert qf2.top.projected is not None and qf2.bottom.projected is not None
+    assert (qf2.top.projected.team.code, qf2.bottom.projected.team.code) == (
+        "ATL",
+        "PHI",
+    )
+
+    reversed_rows = {
+        conference: list(reversed(rows_2027(conference, tagged=False)))
+        for conference in (EAST, WEST)
+    }
+    other = build_cup_feed(sources_2027([], rows=reversed_rows))
+    assert seeds_of(other, EAST) == ["DET", "ATL", "PHI", "BOS"]
+
+
+def test_a_group_with_a_won_group_row_uses_it_while_another_group_still_projects() -> (
+    None
+):
+    rows = [
+        row.model_copy(
+            update={"clincher": CupTag.WON_GROUP if row.code == "TOR" else None}
+        )
+        for row in rows_2027(EAST, tagged=False)
+    ]
+    other = rows_2027(WEST, tagged=False)
+
+    feed = build_cup_feed(sources_2027([], rows={EAST: rows, WEST: other}))
+
+    assert seeds_of(feed, EAST) == ["TOR", "ATL", "PHI", "BOS"]
+
+
+def test_a_conference_table_with_fewer_rows_leaves_the_missing_seeds_empty() -> None:
+    rows = winners((3, 1, 10, 300), (3, 1, 5, 300), (3, 1, 1, 300))[:2]
+
+    assert seeded(rows) == ["ATL", "CLE", None, None]
 
 
 def test_a_final_game_keeps_its_period_and_a_scheduled_game_has_none() -> None:

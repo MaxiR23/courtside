@@ -9,8 +9,12 @@
 # on a neutral court. A round is final when it has all its games (60, 4, 2, 1)
 # and every one is final. The stage is draw with no table rows, group while the
 # group round is not final or no quarterfinal is scheduled, then the earliest
-# knockout round that is not final, then complete. Seeds are the first three
-# rows of each conference table and the wild card is its fourth row; the bracket
+# knockout round that is not final, then complete. Seeds 1 to 3 are the group
+# winners (the won_group row of each group, else its leader by table position)
+# ranked by group win percentage, point differential, points scored, then table
+# order, and the wild card is the wild_card row, else the best other row by the
+# same ranking; the wild card list is every other row, the wild card first, then
+# by that ranking (ADR 0087); the bracket
 # holds the 7 slots with labels and rules as keys, the projected team of an
 # unscheduled quarterfinal side with its record, a side's standing (its row in
 # its conference table) and the last period of a final game, and the scheduled game that
@@ -33,11 +37,13 @@
 # null without one; a failure there never fails the feed (ADR 0064).
 #
 # SEE: docs/api/cup.md, docs/adr/0028-cup-feed.md,
+# docs/adr/0087-cup-seeds-from-the-tiebreakers.md,
 # docs/adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md,
 # api/app/jobs/standings_feed.py
 
 import asyncio
 import datetime as dt
+import math
 import re
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -297,6 +303,56 @@ def _tag(row: CupTableRow) -> str | None:
     return None if row.clincher is None else row.clincher.value
 
 
+def _seed_key(entry: tuple[int, CupTableRow]) -> tuple[float, float, float, int]:
+    index, row = entry
+    games = row.wins + row.losses
+    percentage = row.wins / games if games else 0.0
+    differential = (
+        -math.inf if row.point_differential is None else row.point_differential
+    )
+    points_for = -math.inf if row.points_for is None else row.points_for
+    return (-percentage, -differential, -points_for, index)
+
+
+def _leader_key(entry: tuple[int, CupTableRow]) -> tuple[bool, int, int]:
+    index, row = entry
+    return (not row.position, row.position or 0, index)
+
+
+@dataclass(frozen=True)
+class _Seeding:
+    seeds: dict[str, CupTableRow]
+    non_winners: list[CupTableRow]
+
+
+def _seeding(
+    rows: Sequence[CupTableRow], group_of: Mapping[str, Mapping[str, Any]]
+) -> _Seeding:
+    """Seeds 1 to 3, the wild card and the non-winners of one conference table."""
+    indexed = list(enumerate(rows))
+    groups: dict[str, list[tuple[int, CupTableRow]]] = {}
+    for entry in indexed:
+        group = group_of.get(entry[1].code)
+        if group is not None:
+            groups.setdefault(group["letter"], []).append(entry)
+    winners = []
+    for members in groups.values():
+        tagged = [e for e in members if e[1].clincher is CupTag.WON_GROUP]
+        winners.append(min(tagged or members, key=_leader_key))
+    ranked = sorted(winners, key=_seed_key)[:3]
+    winner_indexes = {index for index, _ in winners}
+    rest = sorted((e for e in indexed if e[0] not in winner_indexes), key=_seed_key)
+    wild = next(
+        (e for e in rest if e[1].clincher is CupTag.WILD_CARD),
+        rest[0] if rest else None,
+    )
+    non_winners = ([wild] if wild else []) + [e for e in rest if e is not wild]
+    seeds = dict(zip(("1", "2", "3"), [row for _, row in ranked], strict=False))
+    if wild:
+        seeds["wild_card"] = wild[1]
+    return _Seeding(seeds=seeds, non_winners=[row for _, row in non_winners])
+
+
 def _stage_of(
     games: Sequence[_Game], has_rows: bool, final: Mapping[CupRound, bool]
 ) -> CupStage:
@@ -342,6 +398,10 @@ class _Builder:
             for (conference, letter), codes in teams.items():
                 for code in codes:
                     self.group_of[code] = {"conference": conference, "letter": letter}
+        self.seeding = {
+            conference: _seeding(self.conference_tables[conference].rows, self.group_of)
+            for conference in CONFERENCES
+        }
         self.names = self._names()
         self.final = {stage: _is_round_final(self.games, stage) for stage in ROUNDS}
 
@@ -375,11 +435,22 @@ class _Builder:
 
     def standing(self, code: str) -> dict[str, Any] | None:
         """A team's row in its conference table, or None when it has none."""
-        for table in self.conference_tables.values():
-            for index, row in enumerate(table.rows, start=1):
+        for conference, table in self.conference_tables.items():
+            for row in table.rows:
                 if row.code == code:
+                    seeds = self.seeds(conference)
+                    seed = next(
+                        (
+                            number
+                            for number, key in enumerate(
+                                ("1", "2", "3", "wild_card"), 1
+                            )
+                            if key in seeds and seeds[key].code == code
+                        ),
+                        None,
+                    )
                     return {
-                        "seed": index if index <= 4 else None,
+                        "seed": seed,
                         "group": self.group_of.get(code),
                         "wins": row.wins,
                         "losses": row.losses,
@@ -494,14 +565,12 @@ class _Builder:
     # Wild card and seeds
 
     def seeds(self, conference: Conference) -> dict[str, CupTableRow]:
-        rows = self.conference_tables[conference].rows
-        keys = ("1", "2", "3", "wild_card")
-        return dict(zip(keys, rows, strict=False))
+        return self.seeding[conference].seeds
 
     def wild_card(self) -> list[dict[str, Any]]:
         tables = []
         for conference in CONFERENCES:
-            rows = self.conference_tables[conference].rows[3:]
+            rows = self.seeding[conference].non_winners
             tables.append(
                 {
                     "conference": conference,
