@@ -292,6 +292,6 @@ async def fetch_group_table(
 async def fetch_conference_table(
     client: SourceClient, season: int, conference: Conference, settings: Settings
 ) -> CupTable:
-    """Return the Cup table of one conference, in seeding order, or raise
-    SourceError."""
+    """Return the Cup table of one conference, in the provider's order
+    (not seed order), or raise SourceError."""
     return await _table(client, season, CONFERENCE_IDS[conference], settings)
