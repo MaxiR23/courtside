@@ -137,7 +137,7 @@ Cross-cutting tests at the root of `web/tests/` keep a shared piece the only own
 
 | Test file | Protects |
 |---|---|
-| `page-header-is-the-one-header.test.ts` | The page header: only `PageHeader` imports the nav row and draws the header grid, and only it and the calendar sheet import the season selector. |
+| `page-header-is-the-one-header.test.ts` | The page header: only `PageHeader` imports the nav row, only it and the calendar sheet import the season selector, and no component or route draws a square line grid. |
 | `headers-first-line-offset.test.ts` | The distance between the nav row and the first line: only `PageHeader` applies the offset tokens, and no component reaches into the nav row. Scans `web/src/lib/components` only. |
 | `page-container-is-the-one-content-width.test.ts` | The content width and side padding: only `PageContainer` (and `PageHeader`) set them. |
 | `skeleton-bone-is-the-one-bone.test.ts` | The skeleton bone: only `SkeletonBone` defines a `.bone` rule or uses a bone class. |

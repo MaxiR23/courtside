@@ -161,8 +161,6 @@
 								onerror={() => (failedPhoto = venue.photo)}
 							/>
 							<div class="fade" aria-hidden="true"></div>
-						{:else}
-							<div class="bare-grid" aria-hidden="true"></div>
 						{/if}
 						<div class="caption">
 							<span class="arena">{venue.arena}</span>
@@ -394,15 +392,6 @@
 	.arena-city {
 		font-size: var(--body-size-small);
 		color: var(--color-muted);
-	}
-
-	.bare-grid {
-		position: absolute;
-		inset: 0;
-		background-image:
-			linear-gradient(var(--color-grid-line) var(--hairline), transparent var(--hairline)),
-			linear-gradient(90deg, var(--color-grid-line) var(--hairline), transparent var(--hairline));
-		background-size: var(--hero-frame-grid-size) var(--hero-frame-grid-size);
 	}
 
 	.cell {

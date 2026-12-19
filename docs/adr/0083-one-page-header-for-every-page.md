@@ -1,6 +1,6 @@
 # 0083. One page header for every page
 
-- Status: Accepted
+- Status: Superseded by 0088 for the grid background only
 - Date: 2026-10-29
 
 ## Context

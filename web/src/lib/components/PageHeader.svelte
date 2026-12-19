@@ -14,10 +14,9 @@
 		aside?: Snippet; // the right column, below the select
 		wide?: Snippet; // full-width rows under the columns
 		after?: Snippet; // with band: the rows after the band
-		backdrop?: Snippet; // absolute layers between the grid and the content (the home watermark)
+		backdrop?: Snippet; // absolute layers behind the content (the home watermark)
 		busy?: boolean; // aria-busy while the first feed loads
-		grid?: string | null; // token reference of the grid cell; null: no grid
-		band?: string | null; // token reference of the band's bottom padding; set: grid and divider wrap first..wide
+		band?: string | null; // token reference of the band's bottom padding; set: the divider wraps first..wide
 		divider?: boolean; // the hairline under the header
 		sidePadding?: string; // token reference; default --side-padding
 		gap?: string; // token reference of the row gap; default --panel-section-gap
@@ -40,7 +39,6 @@
 		after,
 		backdrop,
 		busy = false,
-		grid = 'var(--hero-grid-size)',
 		band = null,
 		divider = true,
 		sidePadding,
@@ -76,7 +74,6 @@
 	class:divider
 	class:clip
 	aria-busy={busy ? 'true' : undefined}
-	style:--page-header-grid-size={grid ?? undefined}
 	style:--page-header-side-padding={sidePadding}
 	style:--page-header-gap={gap}
 	style:--page-header-main-gap={mainGap}
@@ -87,13 +84,11 @@
 	style:--page-header-nav-height={stickyNav?.height}
 	style:--page-header-nav-bg={stickyNav?.background}
 >
-	{#if grid && !band}<div class="grid-bg" aria-hidden="true"></div>{/if}
 	{@render backdrop?.()}
 	<div class="nav-bar" class:raised={stickyNav != null}>
 		<div class="nav-inner"><NavRow {...nav} {layout} /></div>
 	</div>
 	<div class="main-box" class:band={band != null}>
-		{#if grid && band}<div class="grid-bg" aria-hidden="true"></div>{/if}
 		<div class="main-inner">
 			<div class="main" class:float-select={floatSelect}>
 				<div class="lead">
@@ -132,16 +127,6 @@
 
 	.divider {
 		border-bottom: var(--hairline) solid var(--color-divider);
-	}
-
-	.grid-bg {
-		position: absolute;
-		inset: 0;
-		background-image:
-			linear-gradient(var(--color-grid-line) var(--hairline), transparent var(--hairline)),
-			linear-gradient(90deg, var(--color-grid-line) var(--hairline), transparent var(--hairline));
-		background-size: var(--page-header-grid-size) var(--page-header-grid-size);
-		pointer-events: none;
 	}
 
 	.nav-bar,

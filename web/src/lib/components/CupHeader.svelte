@@ -151,7 +151,6 @@
 	{layout}
 	{seasonSelect}
 	busy={loading && !header}
-	grid={mobile ? 'var(--cup-header-grid-size-mobile)' : 'var(--cup-header-grid-size)'}
 	gap="var(--cup-header-gap)"
 	clip
 	first={firstLine}
