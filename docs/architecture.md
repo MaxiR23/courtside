@@ -116,7 +116,7 @@ that migrates a database at the previous version with rows in it.
 - Every user-facing string lives in the translation messages (`web/messages/en.json`, `web/messages/es.json`), compiled by Paraglide JS. English is the base; Spanish is shown when the browser prefers it. The language never appears in the URL. Dates and numbers are formatted with the browser's `Intl` for the active language.
 - On-demand feeds such as the search feed are revalidated through the browser HTTP cache with `fetch(..., { cache: 'no-cache' })`, and the browser sends `If-None-Match` itself. The front end never sets `If-None-Match` or any other non-safelisted header by hand, because the API's CORS setup allows only `GET`, allows no extra request headers and exposes no `ETag`, so a hand-set header would fail its preflight.
 - Times, and a date shown together with its time, are shown in the viewer's time zone with no suffix; the NBA day (day strip, schedule days, `/day/`, the calendar and a game's date without a time) stays US Eastern. Times are formatted only in the browser. Recorded in [`adr/0082-tip-times-in-the-viewers-time-zone.md`](adr/0082-tip-times-in-the-viewers-time-zone.md).
-- Every page header is drawn by `PageHeader`: the grid background, the content width, the nav row, the season selector and the vertical spacing, the desktop selector on the first line at the right edge. Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md).
+- Every page header is drawn by `PageHeader`: the content width, the nav row, the season selector and the vertical spacing, the desktop selector on the first line at the right edge. Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md). No page header or frame draws a square line grid ([ADR 0088](adr/0088-no-grid-background.md)).
 - State shared across routes lives in a module-level runes class in a `.svelte.ts` file (the first one is `web/src/lib/search/overlay.svelte.ts`). The search overlay and its index store are mounted once in the root layout, so they outlive client navigations, and the overlay closes on every navigation.
 - Recorded in [`adr/0004-web-tooling.md`](adr/0004-web-tooling.md) and [`adr/0006-translations.md`](adr/0006-translations.md).
 
@@ -503,7 +503,7 @@ Recorded in [`adr/0082-tip-times-in-the-viewers-time-zone.md`](adr/0082-tip-time
 
 Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md):
 
-- **Page header**: `PageHeader` draws every page header (the grid background, the content width, the nav row, the season selector and the vertical spacing); the nav row sits at `--identity-hero-pad-top`, the first line at `--header-first-line-offset` below it, and the desktop selector on the first line at the right edge, with right columns below it.
+- **Page header**: `PageHeader` draws every page header (the content width, the nav row, the season selector and the vertical spacing); the nav row sits at `--identity-hero-pad-top`, the first line at `--header-first-line-offset` below it, and the desktop selector on the first line at the right edge, with right columns below it.
 
 Recorded in [`adr/0084-deploy-moves-the-machine-to-the-checked-commit.md`](adr/0084-deploy-moves-the-machine-to-the-checked-commit.md):
 
@@ -520,6 +520,10 @@ Recorded in [`adr/0086-admin-access-through-session-manager.md`](adr/0086-admin-
 Recorded in [`adr/0087-cup-seeds-from-the-tiebreakers.md`](adr/0087-cup-seeds-from-the-tiebreakers.md):
 
 - **Cup seeds**: seeds 1 to 3 of a conference are its group winners (each group's `won_group` row, else its leader by table position) ranked by group win percentage, then point differential, then points scored, then table order; the wild card is the `wild_card` row, else the best other row by the same ranking. The wild card list ranks the other rows the same way with the wild card first, a side's `standing.seed` is that seed (1 to 4, else null) and a quarterfinal goes to `qf-1` when it has seed 1 or the wild card. The conference table's row order is never read as a seed. Supersedes the seeding rule of ADR 0028.
+
+Recorded in [`adr/0088-no-grid-background.md`](adr/0088-no-grid-background.md):
+
+- **No grid background**: no page header, frame or placeholder draws a square line grid; `PageHeader` has no grid prop and the grid tokens are retired. Supersedes the grid background of ADR 0083.
 
 ## Future
 

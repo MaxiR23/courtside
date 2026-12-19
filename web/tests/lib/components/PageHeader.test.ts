@@ -9,7 +9,7 @@
 // - On mobile draws the select full width as the last row, after the wide rows or the band's rows
 // - With columnsMin and a side column, takes the desktop select out of the side column so it stays on the first line when the columns wrap
 // - Draws no select without the prop, and no side column with neither select nor aside
-// - Draws the grid layer with the given size, none with grid null, and inside the band with a band
+// - Draws no grid layer, with or without a band; the band wraps first..wide and the after rows sit below it
 // - Draws the divider by default and none without it
 // - Sets aria-busy only when busy
 // - Renders the backdrop before the nav bar and marks the home
@@ -234,34 +234,24 @@ describe('PageHeader season select', () => {
 	});
 });
 
-describe('PageHeader grid, band and divider', () => {
-	it('draws the grid layer with the given size', () => {
-		const { container } = draw({ grid: 'var(--cup-header-grid-size)' });
-		const header = container.querySelector<HTMLElement>('header');
-		expect(header?.querySelector(':scope > .grid-bg')).toBeTruthy();
-		expect(header?.style.getPropertyValue('--page-header-grid-size')).toBe(
-			'var(--cup-header-grid-size)'
-		);
+describe('PageHeader band and divider', () => {
+	it('draws no background layer of its own', () => {
+		for (const props of [{}, { band: 'var(--playoffs-hero-padding-bottom)' }]) {
+			const { container } = draw(props);
+			expect(container.querySelector('.grid-bg')).toBeNull();
+			expect(
+				container.querySelector('header')?.style.getPropertyValue('--page-header-grid-size')
+			).toBe('');
+		}
 	});
 
-	it('draws the hero grid by default and none with grid null', () => {
-		const { container } = draw();
-		expect(
-			container.querySelector('header')?.style.getPropertyValue('--page-header-grid-size')
-		).toBe('var(--hero-grid-size)');
-		const none = draw({ grid: null });
-		expect(none.container.querySelector('.grid-bg')).toBeNull();
-	});
-
-	it('draws the grid inside the band with a band, and the after rows below it', () => {
+	it('wraps the band rows with a band, and the after rows below it', () => {
 		const { container } = draw({
 			band: 'var(--playoffs-hero-padding-bottom)',
 			first: snippet('<p>First</p>'),
 			after: snippet('<p>After</p>')
 		});
 		const band = container.querySelector('.band');
-		expect(band?.querySelector('.grid-bg')).toBeTruthy();
-		expect(container.querySelectorAll('.grid-bg')).toHaveLength(1);
 		expect(
 			container.querySelector('header')?.style.getPropertyValue('--page-header-band-padding')
 		).toBe('var(--playoffs-hero-padding-bottom)');

@@ -31,7 +31,7 @@ A dark-mode, single-page site with two parts:
 | `InfoCell` | The one info cell: a 1px divider top border, the label through `Kicker`, the value in Barlow Condensed and an optional 13px muted sub-line. Its value size (`detail`, `hero` or `record`), weight and tabular figures come from its props, and content such as the team color swatches can take the place of the value. `ProfileCells` lays a list of them out in a grid |
 | `PageContainer` | The one page container: the centered content width and the side padding of every page body and home section |
 | `PageMeta` | The one per-page head: title, description, canonical, Open Graph and Twitter card from `web/src/lib/meta/head.ts`, or `noindex` alone on `/preview`. It draws nothing visible |
-| `PageHeader` | The one page header: the grid background, the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the grid size, gaps, side padding and the sticky nav with token references |
+| `PageHeader` | The one page header: the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the gaps, side padding and the sticky nav with token references |
 | `Hero` | The top section, rotating through the games of the day |
 | `HeroPlayerCard` | The hero player card: the player's cutout over the logo and glow layers, with the player strip, specified in `docs/design-team-identity.md`, "Right column: player card" |
 | `DayStrip` | The 7-day selector |
@@ -72,7 +72,6 @@ Dark only. There is no light mode.
 | bar-neutral | `#424244` | Trailing stat bar |
 | divider | `color-mix(in srgb, #ebe8e3 13%, transparent)` | Every hairline border |
 | row-rule | `rgba(235,232,227,.07)` | Line score row separators |
-| grid-line | `rgba(235,232,227,.035)` | Hero background grid |
 | open-tint | `rgba(116,157,196,.045)` | Background of an expanded game card |
 | selected-day | `rgba(116,157,196,.12)` | Background of the selected day cell |
 
@@ -167,7 +166,7 @@ Controls are not selectable; content is. One rule in `web/src/lib/styles/base.cs
   - **Mobile (below 680px):** one row: brand, the 40px search icon, a 44px menu button ("Open menu"). The menu opens a bottom sheet on the sheet pattern of the Cup and playoffs sheets (slide up over `--nav-sheet-duration` with the default easing, max height `--nav-sheet-max-height`, `--nav-sheet-scrim` scrim, body scroll locked, focus kept inside, focus on Close when it opens). Title "Menu", a Close button, then 48px rows (`--nav-sheet-row`) with a divider rule: Games (or All games), Standings, Cup, All-Star, Playoffs and, on Home only, the date and Spoiler-free. The current page row carries `aria-current="page"` and the accent underline. A link closes the sheet; Esc, the scrim and Close close it and return focus to the menu button; the date row closes the sheet and opens the calendar sheet; Spoiler-free toggles in place and keeps the sheet open, its pressed state in accent text. Nothing overlaps or wraps at 390px.
   - Strings: `nav_tournaments` Tournaments / Torneos, `nav_menu_open` Open menu / Abrir menú, `nav_menu_title` Menu / Menú, `nav_menu_close` Close / Cerrar.
 - **Layout:** a two-column grid, `repeat(auto-fit, minmax(min(100%, 440px), 1fr))`, that stacks on mobile. Gap `clamp(40px, 6vw, 96px)`, min-height `min(780px, 84vh)`.
-- **Background:** an 88px square grid of faint lines. A huge outlined watermark of the current star's short name sits behind the content on the right.
+- **Background:** a huge outlined watermark of the current star's short name sits behind the content on the right.
 - **Left column, top to bottom:**
   1. A status tag, "Tonight", "Live now", "Final", "Delayed", "Postponed" or "Canceled", 11px in a 1px divider box. Next to it the kicker with the tip time and arena, such as "10:30 PM · Chase Center". For a delayed game the kicker reads "Scheduled" and the original tip time and arena, such as "Scheduled 7:30 PM · Chase Center". Times are in the viewer's time zone (ADR 0082).
   2. The h1: the away logo and name, a line break, then "at", the home logo and name, specified in `docs/design-team-identity.md`, "Home hero", "Left column", item 2. The logos are silent for assistive technology.
@@ -178,7 +177,7 @@ Controls are not selectable; content is. One rule in `web/src/lib/styles/base.cs
   The status tag, kicker, h1 and blurb always follow the game on screen.
 
   **Rotation.** The hero goes through the games of the day in feed order, leaving out postponed and canceled games, which stay in the schedule list. Delayed games stay in the rotation. Each game shows its two stars, 5 seconds each, then the next game starts. After the last game it returns to the first. With one game, the hero behaves as a single game: its two stars alternate and the position is not shown. With no games, or when every game of the day is postponed or canceled, the hero shows no game.
-- **Right column:** the image frame, max-width 500px, aspect ratio 4:5. A blueprint frame filled with frame-fill and a 44px grid; the glows are specified in `docs/design-team-identity.md`, "Right column: player card".
+- **Right column:** the image frame, max-width 500px, aspect ratio 4:5. A blueprint frame filled with frame-fill; the glows are specified in `docs/design-team-identity.md`, "Right column: player card".
   - The star's cutout is a transparent player photo in full color, anchored to the bottom center at **172% of the frame width**, so the head pops out above the frame's top edge. The bottom is clipped with `clip-path: inset(-30% 0 0 0)`.
   - Image filter: `drop-shadow(0 30px 30px rgba(0,0,0,.7)) contrast(1.05)`; the hero draws no light outline on the cutout.
   - The bottom fade (a mask on each slide, no separate element) and the layers behind the cutout (the glows, the team logo) are specified in `docs/design-team-identity.md`, "Right column: player card".
@@ -250,7 +249,7 @@ The paragraph of each scenario:
 
 ### Hero
 
-Same grid background as the current hero. The tag chip with the scenario, the date, the title "No games today" (124px on desktop, 56px on mobile, `text-wrap: balance`), a paragraph for the scenario, and the next tip-off label from `nextGame` (hidden when it is null). The TV network comes from `nextGame.broadcast` and is shown next to the tip-off label only when it is not null. With no Coming up the hero takes the full width. Our nav (`NavRow`) stays as is.
+The tag chip with the scenario, the date, the title "No games today" (124px on desktop, 56px on mobile, `text-wrap: balance`), a paragraph for the scenario, and the next tip-off label from `nextGame` (hidden when it is null). The TV network comes from `nextGame.broadcast` and is shown next to the tip-off label only when it is not null. With no Coming up the hero takes the full width. Our nav (`NavRow`) stays as is.
 
 The title uses `--home-no-games-title-size` (124px) and `--home-no-games-title-size-mobile` (56px), the hero h1 line height and letter spacing, uppercase. The tag row holds the scenario chip and the date of the games feed's today ("Sunday, October 4"). The next tip-off label reads "Next tip-off: {day} · {time}", with " · {network}" added only when `broadcast` is not null. The blocks enter with the hero's entrance delays. While the home feed loads, or when it fails or is not configured, the hero shows the date and "No games today" only: no chip, paragraph, next tip-off or Coming up. The home feed is loaded once, the first time today has no games, and is never polled. A day whose games are all postponed, canceled or guest games still has games and keeps the current home.
 

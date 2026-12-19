@@ -238,7 +238,7 @@ describe('component preview', { timeout: 30_000 }, () => {
 		expect(mobile.querySelectorAll('.row')).toHaveLength(6);
 		expect(mobile.querySelector('.scoreboard')).toBeNull();
 		const bare = sectionOf('GameHeader: no venue photo');
-		expect(bare.querySelector('.bare-grid')).not.toBeNull();
+		expect(bare.querySelector('.photo-box .caption .arena')).not.toBeNull();
 		expect(bare.querySelector('.photo-box img')).toBeNull();
 	});
 

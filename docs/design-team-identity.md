@@ -66,7 +66,7 @@ The hero keeps its content (tag, kicker, h1, paragraph, slide selectors, player 
 
 ### Section
 
-- Full width, ground `#0c0e10` (the page ground) with an 88px grid of 1px lines at `rgba(235,232,227,.035)` and a 1px divider at the bottom.
+- Full width, ground `#0c0e10` (the page ground) and a 1px divider at the bottom.
 - Content max-width 1320px. Padding: top `clamp(16px, 4vw, 40px)`, sides `clamp(20px, 4vw, 48px)`, bottom `clamp(56px, 6vw, 80px)`.
 - Grid `repeat(auto-fit, minmax(min(100%, 440px), 1fr))`, gap `clamp(40px, 6vw, 96px)`, vertically centered, min-height `min(780px, 84vh)`. One column on narrow screens.
 
@@ -96,7 +96,7 @@ Gap 28px between its blocks, in order:
 ### Right column: player card
 
 - Max-width 500px, aspect ratio 4:5, margin-top 40px.
-- The existing blueprint frame with the 4 corner marks. Background `#11161b` with a 44px grid at `rgba(235,232,227,.045)`. Shadow `0 50px 100px -24px rgba(0,0,0,.9)`. The inner layer has `overflow: hidden`.
+- The existing blueprint frame with the 4 corner marks. Background `#11161b`. Shadow `0 50px 100px -24px rgba(0,0,0,.9)`. The inner layer has `overflow: hidden`.
 - Outer radial glow at inset `-18%`, in the active side's accent at 22% alpha.
 - Layers per slide, back to front, 1s crossfade (the cutout follows the Card layers row under Motion):
 
@@ -216,7 +216,6 @@ Added to `web/src/lib/styles/tokens.css` by the implementing issue. Values not l
 | `--identity-selector-name-size` | 15px | Selector team name |
 | `--identity-selector-name-tracking` | .08em | Selector team name |
 | `--identity-card-margin-top` | 40px | Player card |
-| `--identity-card-grid-line` | `rgba(235, 232, 227, 0.045)` | Card grid ink |
 | `--identity-card-glow-outer-alpha` | .22 | Outer glow |
 | `--identity-card-glow-inner-position` | 50% 60% | Inner glow |
 | `--identity-card-glow-inner-alpha` | .3 | Inner glow |
@@ -238,7 +237,6 @@ Rows of the specification that map to existing tokens, or that change an existin
 
 | Value | Token |
 |---|---|
-| Hero grid size 88px, ink .035 | `--hero-grid-size`, `--color-grid-line` |
 | Hero max-width 1320px, side padding | `--content-max-width`, `--side-padding` |
 | Column minimum 440px, gap | `--hero-column-min`, `--hero-gap` |
 | Hero min-height `min(780px, 84vh)` | `--hero-min-height` (value changed) |
@@ -246,7 +244,7 @@ Rows of the specification that map to existing tokens, or that change an existin
 | H1 size `clamp(54px, 8.5vw, 132px)` | `--hero-h1-size` (value changed); leading, tracking and "at" size: `--hero-h1-line-height`, `--hero-h1-letter-spacing`, `--hero-h1-at-size` |
 | Selector track height 2px | `--progress-track-height` |
 | Auto-advance and track fill, 5s | `--hero-slide-interval` (value changed) |
-| Card max-width, ratio, fill, grid size | `--hero-frame-max-width`, `--hero-frame-aspect`, `--color-frame-fill`, `--hero-frame-grid-size` |
+| Card max-width, ratio, fill | `--hero-frame-max-width`, `--hero-frame-aspect`, `--color-frame-fill` |
 | Card shadow | `--shadow-hero-frame` (value changed) |
 | Outer glow inset -18% | `calc(-1 * var(--accent-glow-extent))` |
 | Layers crossfade 1s | `--hero-crossfade-duration` |

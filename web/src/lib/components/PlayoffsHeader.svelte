@@ -90,7 +90,6 @@
 		nav={{ page: 'playoffs', gamesHref: allGamesHref, standingsHref }}
 		{layout}
 		{seasonSelect}
-		grid={null}
 		busy={loading && !header}
 		first={firstLine}
 		body={bodyRows}

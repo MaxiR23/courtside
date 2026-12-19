@@ -11,7 +11,6 @@
 	--color-bar-neutral: #424244;
 	--color-divider: color-mix(in srgb, #ebe8e3 13%, transparent);
 	--color-row-rule: rgba(235, 232, 227, 0.07);
-	--color-grid-line: rgba(235, 232, 227, 0.035);
 	--color-open-tint: rgba(116, 157, 196, 0.045);
 	--color-selected-day: rgba(116, 157, 196, 0.12);
 
@@ -72,8 +71,6 @@
 	--floor-shadow-offset: 56px;
 	--accent-glow-extent: 18%;
 	--brand-mark-size: 22px;
-	--hero-grid-size: 88px;
-	--hero-frame-grid-size: 44px;
 	--hero-frame-max-width: 500px;
 	--hero-frame-aspect: 4 / 5;
 	--hero-cutout-width: 172%;
@@ -171,7 +168,6 @@
 	--identity-selector-name-size: 15px;
 	--identity-selector-name-tracking: 0.08em;
 	--identity-card-margin-top: 40px;
-	--identity-card-grid-line: rgba(235, 232, 227, 0.045);
 	--identity-card-glow-outer-alpha: 0.22;
 	--identity-card-glow-inner-position: 50% 60%;
 	--identity-card-glow-inner-alpha: 0.3;
@@ -364,8 +360,6 @@
 	--cup-title-leading: 0.82;
 	--cup-header-gap: 48px;
 	--cup-header-clip-reach: 100vmax;
-	--cup-header-grid-size: 88px;
-	--cup-header-grid-size-mobile: 44px;
 	--cup-header-glow-size: 560px;
 	--cup-header-glow-size-mobile: 280px;
 	--cup-header-glow-alpha: 0.3;
@@ -460,13 +454,11 @@
 	--playoffs-hero-title-size: clamp(72px, 10.5vw, 156px);
 	--playoffs-hero-title-size-mobile: 72px;
 	--playoffs-hero-title-leading: 0.82;
-	--playoffs-hero-grid-size: 56px;
 	--playoffs-plate-ratio: 26 / 30;
 	--playoffs-trophy-stroke: 1.5px;
 	--playoffs-count-duration: 1.4s;
 	--playoffs-count-timeout: 1.6s;
 	--playoffs-hero-padding-bottom: clamp(32px, 4vw, 48px);
-	--playoffs-hero-grid-size-mobile: 44px;
 	--playoffs-hero-column-min: 460px;
 	--playoffs-hero-glow-size: min(900px, 80vw);
 	--playoffs-hero-glow-alpha: 0.32;
@@ -629,7 +621,6 @@
 	--allstar-plate-scrim: linear-gradient(to top, var(--color-bg), transparent);
 	--allstar-plate-glow: rgba(116, 157, 196, 0.3);
 	--allstar-watermark-ink: rgba(235, 232, 227, 0.06);
-	--allstar-plate-grid-size: 32px;
 	--allstar-sigla-size: 56px;
 	--allstar-sigla-width-small: 34px;
 	--allstar-sigla-height-small: 24px;

@@ -301,11 +301,7 @@
 		align-content: space-between;
 		gap: var(--game-list-gap);
 		padding: var(--panel-section-gap);
-		background-image:
-			linear-gradient(var(--color-grid-line) var(--hairline), transparent var(--hairline)),
-			linear-gradient(90deg, var(--color-grid-line) var(--hairline), transparent var(--hairline));
 		background-color: var(--color-frame-fill);
-		background-size: var(--allstar-plate-grid-size) var(--allstar-plate-grid-size);
 	}
 
 	.live-block {

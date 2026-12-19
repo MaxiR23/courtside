@@ -44,7 +44,6 @@
 <PageHeader
 	nav={{ page: 'playoffs', gamesHref: allGamesHref, standingsHref }}
 	{layout}
-	grid={null}
 	divider={false}
 	first={topBar}
 />

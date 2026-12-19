@@ -150,7 +150,6 @@
 	{layout}
 	{seasonSelect}
 	busy={loading && !header}
-	grid="var(--playoffs-hero-grid-size)"
 	stickyNav={{ height: 'var(--allstar-header-height)', background: 'var(--allstar-header-bg)' }}
 	sidePadding={mobile ? 'var(--allstar-side-padding-mobile)' : undefined}
 	mainGap="var(--hero-gap)"

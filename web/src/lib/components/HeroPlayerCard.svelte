@@ -157,14 +157,6 @@
 		aspect-ratio: var(--hero-frame-aspect);
 		max-width: var(--hero-frame-max-width);
 		background-color: var(--color-frame-fill);
-		background-image:
-			linear-gradient(var(--identity-card-grid-line) var(--hairline), transparent var(--hairline)),
-			linear-gradient(
-				90deg,
-				var(--identity-card-grid-line) var(--hairline),
-				transparent var(--hairline)
-			);
-		background-size: var(--hero-frame-grid-size) var(--hero-frame-grid-size);
 		box-shadow: var(--shadow-hero-frame);
 	}
 

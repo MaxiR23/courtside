@@ -124,7 +124,6 @@
 	nav={{ page: 'playoffs', gamesHref: allGamesHref, standingsHref }}
 	{layout}
 	{seasonSelect}
-	grid={mobile ? 'var(--playoffs-hero-grid-size-mobile)' : 'var(--hero-grid-size)'}
 	band="var(--playoffs-hero-padding-bottom)"
 	leadFlex="1 1 var(--playoffs-hero-column-min)"
 	sideFlex="1 1 var(--playoffs-hero-column-min)"

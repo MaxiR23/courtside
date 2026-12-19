@@ -69,7 +69,7 @@ Everything under "Implementation rules" in `docs/design.md`, `docs/design-cup.md
 
 ## Header
 
-The hero, drawn by `PageHeader`. On desktop the season selector is on the first line at the right edge and the plate column starts below it (`docs/design.md`, "Page header"). Ground `--color-bg` with a 56px grid of 1px lines in `--color-grid-line` (`--playoffs-hero-grid-size`), a 1px divider below. Two flex columns, each `1 1 var(--detail-column-min)` (440px): the copy in the lead and the plate column below the selector, gap `--hero-gap` (`clamp(32px, 5vw, 72px)`). When they do not fit side by side the plate column drops under the copy and the selector stays on the first line.
+The hero, drawn by `PageHeader`. On desktop the season selector is on the first line at the right edge and the plate column starts below it (`docs/design.md`, "Page header"). Ground `--color-bg`, a 1px divider below. Two flex columns, each `1 1 var(--detail-column-min)` (440px): the copy in the lead and the plate column below the selector, gap `--hero-gap` (`clamp(32px, 5vw, 72px)`). When they do not fit side by side the plate column drops under the copy and the selector stays on the first line.
 
 ### Hero, after
 
@@ -89,7 +89,7 @@ The hero, drawn by `PageHeader`. On desktop the season selector is on the first 
 
 - Left column: as `after`, with the tag "All-Star {year}", the kicker "Live now" and the h1 "All-Star". The score and the champion are not shown.
 - Hero stats: Games today · Final · Live now (accent) · Teams. Values come from the feed. Primary button "Follow the games" scrolls to `#games`.
-- Right column: the live plate, with a 32px grid:
+- Right column: the live plate:
   - Header: "● Live · {round}" and the format line.
   - Two team rows: the 56px sigla box, the name, the score (600 `clamp(64px, 8vw, 104px)`); the leader in ink, the trailing team muted. A third team in a round robin plays another game and is not shown here.
   - Footer: the clock at 44px, accent light, with the status as the games feed sends it, and "Next: {label}" for the next game when there is one.
@@ -139,7 +139,7 @@ Live and after states. `#games`.
 Two columns `repeat(auto-fit, minmax(min(100%, 440px), 1fr))`.
 
 - Left column:
-  - A 16:9 highlights embed, or the placeholder (a 32px grid, a 68px outlined play button). In a live or scheduled game the button is muted and the text reads "Highlights post after the final buzzer". With a final game and no stored highlights the placeholder reads "Highlights not available".
+  - A 16:9 highlights embed, or the placeholder (a 68px outlined play button). In a live or scheduled game the button is muted and the text reads "Highlights post after the final buzzer". With a final game and no stored highlights the placeholder reads "Highlights not available".
   - The venue strip: Venue (name, city) · Attendance · Broadcast (the TV name, then the streaming name when there is one) · Tip-off.
   - The Top 5 of the game: rank at 32px (#1 in accent); a 52px photo with a 3px league-team color bar; the name; "{All-Star team} · {league team}"; the points at 30px with "PTS · x REB · y AST". Each row links to the player. The order and the five rows come from the feed.
 - Right column:
@@ -277,7 +277,6 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | `--allstar-plate-scrim` | `linear-gradient(to top, var(--color-bg), transparent)` | Hero plate name gradient |
 | `--allstar-plate-glow` | `rgba(116, 157, 196, .3)` | Plate radial glow |
 | `--allstar-watermark-ink` | `rgba(235, 232, 227, .06)` | Jersey number watermark |
-| `--allstar-plate-grid-size` | 32px | Live and placeholder grid |
 | `--allstar-sigla-size` | 56px | Sigla box in heroes and team cards |
 | `--allstar-sigla-width-small` | 34px | Sigla box in game cards |
 | `--allstar-sigla-height-small` | 24px | Sigla box in game cards |
@@ -331,7 +330,7 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | `--allstar-scroll-offset` | 24px | Scroll to `#games` |
 | `--allstar-scroll-offset-mobile` | 64px | Scroll to `#games` on mobile |
 
-Mapped to existing tokens: the ground is `--color-bg`; ink, muted and accent are `--color-ink`, `--color-muted`, `--color-accent`; accent text is `--color-accent-light`; the divider is `--color-divider`; the hero grid ink is `--color-grid-line` and its size `--playoffs-hero-grid-size` (56px); the plate aspect is `--playoffs-plate-ratio`; the count-up duration and timeout are `--playoffs-count-duration` and `--playoffs-count-timeout`; the 16:9 embed is `--video-aspect`; the 22px W/L square is `--result-square-size`; the 680px break is `--game-row-breakpoint`; hit targets are `--hit-target-size`; the focus ring is `--focus-ring-width` and `--focus-ring-offset`; label size and spacing are `--label-size` and `--label-letter-spacing`; the content width and side padding are `--content-max-width` and `--side-padding`.
+Mapped to existing tokens: the ground is `--color-bg`; ink, muted and accent are `--color-ink`, `--color-muted`, `--color-accent`; accent text is `--color-accent-light`; the divider is `--color-divider`; the plate aspect is `--playoffs-plate-ratio`; the count-up duration and timeout are `--playoffs-count-duration` and `--playoffs-count-timeout`; the 16:9 embed is `--video-aspect`; the 22px W/L square is `--result-square-size`; the 680px break is `--game-row-breakpoint`; hit targets are `--hit-target-size`; the focus ring is `--focus-ring-width` and `--focus-ring-offset`; label size and spacing are `--label-size` and `--label-letter-spacing`; the content width and side padding are `--content-max-width` and `--side-padding`.
 
 ## Strings
 

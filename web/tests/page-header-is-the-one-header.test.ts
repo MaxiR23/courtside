@@ -1,29 +1,28 @@
 // web/tests/page-header-is-the-one-header.test.ts
 //
-// Cross-cutting test: the page header (the grid background, the nav row and the season selector)
-// lives in PageHeader, so no other component or route imports the nav row or draws the header grid
-// on its own, and only the calendar sheet imports the selector besides it.
+// Cross-cutting test: the page header (the nav row and the season selector) lives in PageHeader, so
+// no other component or route imports the nav row on its own, and only the calendar sheet imports
+// the selector besides it. No component or route draws a square line grid (ADR 0088).
 //
 // Tested:
 // - The components and routes to scan are found, and the scan cannot pass by finding no file
 // - The import matcher flags a plain, a relative and an aliased import, and passes a comment and a
 //   type-only mention
-// - The grid matcher flags a rule whose background image holds the grid line color, and passes
-//   another gradient and a comment
+// - The grid matcher flags a rule whose background holds a hairline-to-transparent gradient, and
+//   passes another gradient and a comment
 // - NavRow is imported only by PageHeader
 // - SeasonSelect is imported only by PageHeader and CalendarSheet
-// - PageHeader draws the grid
-// - Every listed non-header grid still exists, so the list never keeps a stale entry
-// - No other component or route draws a grid
+// - No component or route draws a square line grid (ADR 0088)
 //
 // What is covered:
-// - Happy path (only PageHeader imports and draws), edge cases (aliases, relative paths, comments,
+// - Happy path (only PageHeader imports, no grid drawn), edge cases (aliases, relative paths, comments,
 //   selector lists) and the error case (a stray import or grid is flagged)
 // - The preview route is left out: it is a component catalog, not a page
 //
 // Run with: cd web && pnpm exec vitest run tests/page-header-is-the-one-header.test.ts
 //
-// SEE: web/src/lib/components/PageHeader.svelte, docs/adr/0083-one-page-header-for-every-page.md
+// SEE: web/src/lib/components/PageHeader.svelte, docs/adr/0083-one-page-header-for-every-page.md,
+// docs/adr/0088-no-grid-background.md
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -73,12 +72,18 @@ function importsComponent(script: string, component: string): boolean {
 	).test(script);
 }
 
-/** The selectors (joined with ', ') of every rule that draws the grid lines. */
+/**
+ * The selectors (joined with ', ') of every rule that draws a square line grid (a
+ * hairline-to-transparent linear gradient).
+ */
 function gridRules(css: string): string[] {
 	return rulesOf(css)
 		.filter((rule) =>
 			rule.declarations.some(
-				(d) => d.property === 'background-image' && d.value.includes('var(--color-grid-line)')
+				(d) =>
+					(d.property === 'background-image' || d.property === 'background') &&
+					d.value.includes('linear-gradient(') &&
+					d.value.includes('transparent var(--hairline)')
 			)
 		)
 		.map((rule) => rule.selectors.join(', '));
@@ -98,13 +103,6 @@ const scanned = [...componentFiles, ...routeFiles];
 const sourceOf = (file: string) => readFileSync(file, 'utf8');
 const name = (file: string) => relative(srcDir, file);
 const pageHeader = join(componentsDir, 'PageHeader.svelte');
-
-// These draw a grid and are not page headers. File name (in lib/components) to the rule's selectors.
-const otherGrids: Record<string, string> = {
-	'AllStarGames.svelte': '.placeholder', // the video placeholder
-	'AllStarPlate.svelte': '.plate.live, .live-block', // the live plate
-	'GameHeader.svelte': '.bare-grid' // the venue photo placeholder
-};
 
 describe('the scan', () => {
 	it('finds the components and routes to check', () => {
@@ -140,20 +138,25 @@ describe('the matchers', () => {
 		);
 	});
 
-	it('flags a rule whose background image holds the grid line color, and passes the rest', () => {
-		const grid = 'background-image: linear-gradient(var(--color-grid-line) 1px, transparent 1px);';
+	it('flags a rule whose background holds a hairline-to-transparent gradient, and passes the rest', () => {
+		const grid =
+			'background-image: linear-gradient(var(--color-divider) var(--hairline), transparent var(--hairline));';
+		const shorthand =
+			'background: linear-gradient(var(--color-divider) var(--hairline), transparent var(--hairline));';
 		expect(gridRules(`.a { ${grid} }`)).toEqual(['.a']);
 		expect(gridRules(`.a, .b { ${grid} }`)).toEqual(['.a, .b']);
+		expect(gridRules(`.a { ${shorthand} }`)).toEqual(['.a']);
 		expect(gridRules('.a { background-image: linear-gradient(red, blue); }')).toEqual([]);
+		expect(
+			gridRules(
+				'.a { background: linear-gradient(var(--box-row-hover), var(--box-row-hover)), var(--color-bg); }'
+			)
+		).toEqual([]);
 		expect(gridRules(styleOf(`<style>/* .a { ${grid} } */ .b { x: y; }</style>`))).toEqual([]);
 	});
 });
 
 describe('the page header', () => {
-	it('draws the grid in PageHeader', () => {
-		expect(gridRules(styleOf(sourceOf(pageHeader)))).toEqual(['.grid-bg']);
-	});
-
 	it('is the only component that imports NavRow', () => {
 		const offenders = scanned
 			.filter((file) => file !== pageHeader)
@@ -177,26 +180,10 @@ describe('the page header', () => {
 		}
 	});
 
-	it('keeps every listed grid that is not a page header, so the list is never stale', () => {
-		const stale = Object.entries(otherGrids)
-			.filter(
-				([file, selector]) =>
-					!gridRules(styleOf(sourceOf(join(componentsDir, file)))).includes(selector)
-			)
-			.map(([file]) => file);
-		expect(stale, `no longer draw their grid, drop from the list: ${stale.join(', ')}`).toEqual([]);
-	});
-
-	it('is the only place besides the listed non-headers that draws a grid', () => {
-		const listed = new Set(Object.keys(otherGrids).map((file) => join(componentsDir, file)));
+	it('draws no square line grid in any component or route', () => {
 		const offenders = scanned
-			.filter((file) => file !== pageHeader && !listed.has(file))
 			.filter((file) => gridRules(styleOf(sourceOf(file))).length > 0)
 			.map(name);
-		expect(offenders, `draw a grid outside PageHeader: ${offenders.join(', ')}`).toEqual([]);
-		for (const [file, selector] of Object.entries(otherGrids)) {
-			const rules = gridRules(styleOf(sourceOf(join(componentsDir, file))));
-			expect(rules, file).toEqual([selector]);
-		}
+		expect(offenders, `draw a square grid: ${offenders.join(', ')}`).toEqual([]);
 	});
 });

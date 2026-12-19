@@ -341,10 +341,6 @@
 		place-items: center;
 		align-content: center;
 		gap: var(--game-list-gap);
-		background-image:
-			linear-gradient(var(--color-grid-line) var(--hairline), transparent var(--hairline)),
-			linear-gradient(90deg, var(--color-grid-line) var(--hairline), transparent var(--hairline));
-		background-size: var(--allstar-plate-grid-size) var(--allstar-plate-grid-size);
 	}
 
 	.play.outlined {

@@ -63,7 +63,6 @@ Everything under "Implementation rules" in `docs/design.md`, `docs/design-game-d
 
 ### 1. Header
 
-- Grid background as the other pages.
 - **Season tag** (accent outline) and a **state line**: "Final · regular season" when the regular season is over, or "Regular season · N games played" while it runs.
 - **h1** "Standings", `clamp(56px, 9vw, 128px)`.
 - A one-line note under the h1.

@@ -60,7 +60,7 @@ The h2 is drawn by `SectionHead` (size `detail`), Barlow Condensed, `clamp(28px,
 
 ### 1. Header
 
-- Background: bg with the 88px grid of 1px lines in grid-line. The bottom border is a divider.
+- Background: bg. The bottom border is a divider.
 - **Nav row:** the brand mark and "COURTSIDE" on the left, as on the home. On the right, "All games" (muted, links to the home) and "Standings" (muted), with no link current, using the shared nav from `docs/design-standings-search.md`, "Nav (every page)".
 - **Status line,** centered, 13px, .08em, uppercase, muted:
   - Scheduled: `Wednesday, October 7 · Chase Center`.
@@ -75,7 +75,7 @@ The h2 is drawn by `SectionHead` (size `detail`), Barlow Condensed, `clamp(28px,
 - **Mobile scoreboard,** under 680px: two rows, each with a 48px monogram, the name (26px), `city · record` (12px) and the score right-aligned (44px). Pre-game adds a time row (36px, plus the broadcast).
 - **Pre-game venue strip:** a grid `repeat(auto-fit, minmax(min(100%, 340px), 1fr))`.
   - Without a venue there is no arena block.
-  - Arena photo: a 16:9 `BlueprintFrame` holding the photo in its original colors, with a bottom gradient to `rgba(12,14,16,.85)`. The arena name (22px, uppercase) and city sit over it. Without a city, the arena name sits alone, with no empty line. Without a photo, or when the photo fails to load, the frame shows the 44px grid with the arena name and city over it in the same type, and no gradient. The frame is never empty.
+  - Arena photo: a 16:9 `BlueprintFrame` holding the photo in its original colors, with a bottom gradient to `rgba(12,14,16,.85)`. The arena name (22px, uppercase) and city sit over it. Without a city, the arena name sits alone, with no empty line. Without a photo, or when the photo fails to load, the frame shows the arena name and city in the same type, and no gradient. The frame is never empty.
   - Header cells: Tip-off, Venue and Broadcast. Label 11px, .16em, uppercase, accent-light; value 22px Barlow Condensed; sub-line 13px, muted. The Venue cell shows the arena as its value and the city as its sub-line; without a city it has no sub-line.
 
 ### 2. Section tabs
