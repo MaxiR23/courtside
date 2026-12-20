@@ -82,7 +82,7 @@ from app.jobs.team_feed import (
     season_label,
 )
 from app.jobs.team_feed import streak as parse_streak
-from app.jobs.team_identity import pair_colors, resolved_color, team_colors
+from app.jobs.team_identity import ink_of, pair_colors, resolved_color, team_colors
 from app.settings import Settings
 from app.sources import cup, team_schedule
 from app.sources.cup import GROUP_IDS, CupTable, CupTableRow, cup_round
@@ -985,15 +985,17 @@ def slot_accent(
 
 
 def with_accents(feed: CupFeed, identities: Mapping[str, TeamIdentity]) -> CupFeed:
-    """The feed with the resolved team colors of its bracket slots and champions,
-    added when it is served (ADR 0072)."""
+    """The feed with the resolved team colors of its bracket slots and champions, and
+    the ink of its champion's color, added when it is served (ADR 0072, ADR 0089)."""
+    champion = team_colors(feed.champion, identities)
     return feed.model_copy(
         update={
             "bracket": [
                 slot.model_copy(update={"accent": slot_accent(slot, identities)})
                 for slot in feed.bracket
             ],
-            "champion_accent": resolved_color(team_colors(feed.champion, identities)),
+            "champion_accent": resolved_color(champion),
+            "champion_ink": ink_of(champion),
             "defending_champion_accent": resolved_color(
                 team_colors(feed.defending_champion, identities)
             ),

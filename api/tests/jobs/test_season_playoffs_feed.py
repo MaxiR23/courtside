@@ -54,6 +54,7 @@ from typing import Any, cast
 import pytest
 import respx
 
+from app.feeds.base import Ink
 from app.feeds.game_detail import Conference
 from app.feeds.opponent import TeamColors
 from app.feeds.playoffs import (
@@ -1417,7 +1418,11 @@ def identities_of() -> dict[str, TeamIdentity]:
 
 def without_accents(value: Any) -> Any:
     if isinstance(value, dict):
-        return {k: without_accents(v) for k, v in value.items() if k != "accent"}
+        return {
+            k: without_accents(v)
+            for k, v in value.items()
+            if k not in ("accent", "ink")
+        }
     if isinstance(value, list):
         return [without_accents(item) for item in value]
     return value
@@ -1439,6 +1444,7 @@ async def test_a_stored_feed_without_the_colors_is_served_with_them_and_no_reque
 
     assert kit.calls == []
     assert served.champion is not None and served.champion.accent == "#0077c0"
+    assert served.champion.ink == Ink.LIGHT
     assert served.bracket
     for series in served.bracket:
         assert series.accent is not None

@@ -63,6 +63,7 @@ from typing import Any, cast
 import pytest
 import respx
 
+from app.feeds.base import Ink
 from app.feeds.cup import (
     BracketSlot,
     CupFeed,
@@ -1700,13 +1701,29 @@ async def test_a_served_feed_carries_the_resolved_colors_and_the_stored_file_non
     stored = kit.stored()
     assert stored is not None
     assert stored.champion_accent is None and stored.defending_champion_accent is None
+    assert stored.champion_ink is None
     assert all(s.accent is None for s in stored.bracket)
     assert served.champion is not None and served.champion.code == "DAL"
     assert served.champion_accent == "#ef3b24"
+    assert served.champion_ink == Ink.LIGHT
     assert served.defending_champion_accent is None
     first = slot(served, SlotId.EAST_QF_1).accent
     assert first is not None
     assert (first.top, first.bottom) == ("#0077c0", "#c4ced4")
+
+
+def test_a_light_champion_color_is_served_with_the_dark_ink() -> None:
+    light = TeamColors(primary="#fdb927", secondary=None)
+
+    served = with_accents(complete(), identities_of(DAL=light))
+
+    assert served.champion_ink == Ink.DARK
+
+
+def test_the_champion_ink_is_null_without_colors_or_a_champion() -> None:
+    assert with_accents(complete(), {}).champion_ink is None
+    no_champion = complete().model_copy(update={"champion": None})
+    assert with_accents(no_champion, identities_of()).champion_ink is None
 
 
 def test_the_defending_champion_color_follows_the_same_rule() -> None:

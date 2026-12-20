@@ -10,7 +10,8 @@
 # previous season's champion.
 #
 # SEE: docs/api/cup.md, docs/adr/0028-cup-feed.md,
-# docs/adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md
+# docs/adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md,
+# docs/adr/0089-champion-paint.md
 
 import datetime as dt
 from enum import StrEnum
@@ -18,7 +19,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, NonNegativeInt, PositiveInt, model_validator
 
-from app.feeds.base import HexColor
+from app.feeds.base import HexColor, Ink
 from app.feeds.game_detail import Conference
 from app.feeds.games import (
     CupRound,
@@ -305,6 +306,8 @@ class CupFeed(FeedModel):
     champion_accent: HexColor | None = None
     # The resolved team color (ADR 0072), added when served; null in the stored file.
     defending_champion_accent: HexColor | None = None
+    # The ink of the champion's primary color (ADR 0089), added when served; null in the stored file.
+    champion_ink: Ink | None = None
     stages: Annotated[list[StageEntry], Field(min_length=4, max_length=4)]
     groups: Annotated[list[CupGroup], Field(min_length=6, max_length=6)]
     wild_card: Annotated[list[WildCardTable], Field(min_length=2, max_length=2)]

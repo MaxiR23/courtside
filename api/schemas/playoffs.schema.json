@@ -162,6 +162,17 @@
             }
           ],
           "default": null
+        },
+        "ink": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ink"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -170,7 +181,8 @@
         "losses",
         "firstDate",
         "lastDate",
-        "accent"
+        "accent",
+        "ink"
       ],
       "title": "Champion",
       "type": "object"
@@ -225,6 +237,15 @@
         "canceled"
       ],
       "title": "GameStatus",
+      "type": "string"
+    },
+    "Ink": {
+      "description": "The ink drawn on a painted champion color (ADR 0089), shared by the Cup and\nplayoffs feeds.",
+      "enum": [
+        "light",
+        "dark"
+      ],
+      "title": "Ink",
       "type": "string"
     },
     "LeaderCategory": {

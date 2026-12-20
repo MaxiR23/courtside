@@ -2,12 +2,14 @@
 	import type { ComponentProps, Snippet } from 'svelte';
 	import NavRow from '#lib/components/NavRow.svelte';
 	import SeasonSelect from '#lib/components/SeasonSelect.svelte';
+	import { inkStyle, type Ink } from '#lib/hero/reveal.ts';
 	import type { RowLayout } from '#lib/schedule/types.ts';
 	import type { SeasonControl } from '#lib/season/types.ts';
 
 	type Props = {
-		nav: Omit<ComponentProps<typeof NavRow>, 'layout'>; // NavRow's props: page, hrefs, home extras
+		nav: Omit<ComponentProps<typeof NavRow>, 'layout' | 'ink'>; // NavRow's props: page, hrefs, home extras
 		layout: RowLayout;
+		ink?: Ink | null; // a painted header (ADR 0089): sets the ink roles on the box and inks the nav row; null: as today
 		seasonSelect?: SeasonControl | null; // desktop: on the first line at the right edge; mobile: full width last
 		first?: Snippet; // the first line (the home has none: its copy stays centered)
 		body?: Snippet; // under the first line, in the lead column
@@ -31,6 +33,7 @@
 	let {
 		nav,
 		layout,
+		ink = null,
 		seasonSelect = null,
 		first,
 		body,
@@ -74,6 +77,7 @@
 	class:divider
 	class:clip
 	aria-busy={busy ? 'true' : undefined}
+	style={ink ? inkStyle(ink) : undefined}
 	style:--page-header-side-padding={sidePadding}
 	style:--page-header-gap={gap}
 	style:--page-header-main-gap={mainGap}
@@ -86,7 +90,7 @@
 >
 	{@render backdrop?.()}
 	<div class="nav-bar" class:raised={stickyNav != null}>
-		<div class="nav-inner"><NavRow {...nav} {layout} /></div>
+		<div class="nav-inner"><NavRow {...nav} {layout} {ink} /></div>
 	</div>
 	<div class="main-box" class:band={band != null}>
 		<div class="main-inner">

@@ -42,6 +42,7 @@ from typing import Any, cast
 import pytest
 import respx
 
+from app.feeds.base import Ink
 from app.feeds.cup import CupFeed, CupStage, StageStatus
 from app.feeds.game_detail import Conference
 from app.feeds.games import CupRound
@@ -585,7 +586,7 @@ def test_previous_cup_names_the_season_before_from_the_second_cup(
 
 
 def without_accents(value: Any) -> Any:
-    keys = {"accent", "championAccent", "defendingChampionAccent"}
+    keys = {"accent", "championAccent", "championInk", "defendingChampionAccent"}
     if isinstance(value, dict):
         return {k: without_accents(v) for k, v in value.items() if k not in keys}
     if isinstance(value, list):
@@ -610,6 +611,7 @@ async def test_a_stored_feed_without_the_colors_is_served_with_them_and_no_reque
     assert kit.calls == []
     assert served.champion is not None
     assert served.champion_accent == "#0077c0"
+    assert served.champion_ink == Ink.LIGHT
     assert served.bracket and all(s.accent is not None for s in served.bracket)
     first = served.bracket[0].accent
     assert first is not None and first.top == "#0077c0" and first.bottom == "#c4ced4"

@@ -62,6 +62,7 @@ Replaces the content of `CupHeader`. The nav above and everything below stay as 
 - **Header box:** drawn by `PageHeader` (`docs/design.md`, "Page header"): a 1px bottom divider, the ground background, the content width and side padding of every page, a 48px row gap. The nav row is at the top of the page like every page's.
 - **First line:** the title block is the header's first line, `--header-first-line-offset` (24px) below the nav row. On desktop the season selector sits on the same line, at the right edge; the decoration is in the right column below it, so nothing overlaps.
 - **Decorative layer** (`pointer-events: none`), from the team of the state (see "States"). On desktop it is in the header's right column, below the season selector (`--past-select-height` plus `--game-list-gap` under its top), a box the size of the logo at `right: 96px`, below the logo inside its own isolated column (`z-index: -1` orders it only inside that column). The column is painted after the title column, so at narrow desktop widths the glow's faint falloff can reach over the title. A 560x560 radial glow of the resolved team color (ADR 0068) at 30% is centered on the logo. The column clips its contents with `clip-path: inset(<reach above> <reach> <reach>)` (`--cup-header-clip-reach`, 100vmax; the reach above is the selector's height plus the gap plus the first-line offset, or the offset alone without a selector), so nothing paints above the bottom of the nav row, whatever the viewport width (the cut falls where the glow is under 1% of the team color). On mobile it is the first child of the title block's text wrapper, in normal flow. The code, outlined at 230px (Barlow Condensed 700, line-height .8, transparent fill, a 1px stroke of its resolved color at 35%), is centered on the logo. The logo (from the feed's `logo` object) has `drop-shadow(0 30px 40px rgba(0, 0, 0, .65))`.
+- **Champion paint** ([ADR 0089](adr/0089-champion-paint.md), `docs/design-team-identity.md`, "Champion paint"): when the Cup is complete and the feed sends the champion's colors and `championInk`, the header box is painted with the champion's primary, revealed by a circle from the logo center (1.8s, `cubic-bezier(.2, .7, .2, 1)`). The glow and the outline text are not drawn, the logo gets the ink ring, the bar's primary half is not drawn, and the tags, the state text, the H1, the team row, the timeline and the nav follow the ink.
 - **Title block:** `position: relative`, isolates its layers, clips them 48px above its top edge, no min-height, top-aligned. It holds a text wrapper (a flex column with an 18px gap) with the tag row, H1 and team row, each with a max-width of 640px; on mobile the decorative layer is the wrapper's first child.
   - A row with the year tag (on a past season, the "Season YYYY-YY" tag replaces it and shows alone; 14px, padding `3px 9px`, a 1px accent border, accent light text) and the state text (12px, .14em tracking, uppercase, muted).
   - The H1 "NBA Cup" at `clamp(56px, 9vw, 150px)`, line-height .82.
@@ -71,7 +72,7 @@ Replaces the content of `CupHeader`. The nav above and everything below stay as 
 
 ### States
 
-- **complete:** the decoration and the bar use the Cup champion; label "Champion"; state text "Complete".
+- **complete:** the decoration and the bar use the Cup champion; label "Champion"; state text "Complete". The header is painted with the champion's color when the feed sends its colors and `championInk`; with no colors or ink, or for a historical champion, it is drawn as before.
 - **draw, groups, knockout:** the same layout with the feed's `defendingChampion`; label "Defending champion"; the state text keeps its current strings.
 - **No team for the state** (no defending champion): the decoration and the team row are not drawn; the title block and the timeline stay.
 - The section order does not change: draw and group stages: Groups, Wild card, Bracket, Games. Knockout stages: Bracket, Groups, Wild card, Games.
@@ -234,6 +235,7 @@ The line joins the group and the record with " · " in markup. The feed sends th
 | Roster row | Opens the player card; previous / next; Esc or close button closes |
 | "More columns" | Toggles the extra group columns |
 | Chips | Filter the Cup games; the selection is not kept between visits |
+| Champion paint | Once when the complete header appears, never on scroll: a circle grows from the logo center over the header in 1.8s, and the texts, tags, rules and nav move to the ink over the same time; shown at once under reduced motion |
 | Focus | `:focus-visible` as on the home |
 
 ## Responsive

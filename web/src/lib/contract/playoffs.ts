@@ -32,6 +32,11 @@ export type SeriesId =
 export type SeriesLabelKey =
 	'seed' | 'playin_winner' | 'round_1_winner' | 'round_2_winner' | 'round_3_winner';
 export type SeriesStatus = 'upcoming' | 'in_progress' | 'complete';
+/**
+ * The ink drawn on a painted champion color (ADR 0089), shared by the Cup and
+ * playoffs feeds.
+ */
+export type Ink = 'light' | 'dark';
 export type LeaderCategory =
 	| 'points'
 	| 'rebounds'
@@ -348,6 +353,7 @@ export interface Champion {
 	firstDate: string;
 	lastDate: string;
 	accent: string | null;
+	ink: Ink | null;
 }
 export interface LeaderGroup {
 	category: LeaderCategory;

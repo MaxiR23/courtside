@@ -27,6 +27,10 @@
 # code; resolved_color gives one side's color; pair_colors is the pair rule above, which
 # game_accent calls (ADR 0072 reuses them for the playoffs, Finals and Cup feeds).
 #
+# ink_of gives the ink drawn on a team's primary color when a seasonal header is painted
+# with it: dark when the primary's WCAG relative luminance is above 0.179, else light
+# (ADR 0089). It runs when a feed is served, like resolved_color.
+#
 # with_identities also gives each season row of a player feed one logo per team: the
 # identity's logo of a team only when the row's season code for it equals the team's
 # code (today's code); null for a historical, unknown or unidentified team (ADR 0070).
@@ -34,7 +38,7 @@
 # SEE: docs/design-team-identity.md, docs/adr/0068-shared-team-identity-and-hero-accents.md,
 # docs/adr/0070-team-logos-in-the-player-career-rows.md,
 # docs/adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md,
-# api/app/jobs/team_names.py
+# docs/adr/0089-champion-paint.md, api/app/jobs/team_names.py
 
 import math
 from collections.abc import Mapping
@@ -42,6 +46,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.feeds.base import Ink
 from app.feeds.games import GameAccent
 from app.feeds.opponent import Opponent, TeamColors, TeamLogo
 from app.feeds.player import SeasonRow
@@ -52,6 +57,8 @@ from app.storage.state import TeamIdentity
 LIGHTNESS_FLOOR = 0.36
 # Two sides closer than this distance (OKLab) are told apart by the secondary.
 DISTANCE_FLOOR = 0.12
+# Above this relative luminance dark ink contrasts more than light (WCAG).
+INK_LUMINANCE = 0.179
 
 Lab = tuple[float, float, float]
 
@@ -165,14 +172,14 @@ def with_identities[M: BaseModel](
     return type(model).model_validate(stamped.model_dump(by_alias=False))
 
 
+def _linear(channel: int) -> float:
+    value = channel / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
 def oklab(color: str) -> Lab:
     """The OKLab coordinates (L, a, b) of a color written "#rrggbb"."""
-
-    def linear(channel: int) -> float:
-        value = channel / 255
-        return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
-
-    r, g, b = (linear(int(color[i : i + 2], 16)) for i in (1, 3, 5))
+    r, g, b = (_linear(int(color[i : i + 2], 16)) for i in (1, 3, 5))
     cone_l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
     cone_m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
     cone_s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
@@ -181,6 +188,20 @@ def oklab(color: str) -> Lab:
         1.9779984951 * cone_l - 2.4285922050 * cone_m + 0.4505937099 * cone_s,
         0.0259040371 * cone_l + 0.7827717662 * cone_m - 0.8086757660 * cone_s,
     )
+
+
+def _luminance(color: str) -> float:
+    """The WCAG relative luminance of a color written "#rrggbb"."""
+    r, g, b = (_linear(int(color[i : i + 2], 16)) for i in (1, 3, 5))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def ink_of(colors: TeamColors | None) -> Ink | None:
+    """The ink drawn on a team's primary color: dark when its WCAG relative luminance is
+    above 0.179, else light; null for no colors (ADR 0089)."""
+    if colors is None:
+        return None
+    return Ink.DARK if _luminance(colors.primary) > INK_LUMINANCE else Ink.LIGHT
 
 
 def _resolved(colors: TeamColors) -> str:

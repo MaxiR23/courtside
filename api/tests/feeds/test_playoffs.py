@@ -29,6 +29,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from app.feeds.base import Ink
 from app.feeds.playoffs import Champion, PlayoffsFeed
 
 Payload = dict[str, Any]
@@ -770,12 +771,14 @@ def test_accepts_the_resolved_colors_or_nulls_and_reads_a_stored_feed_without_th
     stored = PlayoffsFeed.model_validate(complete_feed())
     assert stored.champion is not None and stored.awards is not None
     assert stored.champion.accent is None
+    assert stored.champion.ink is None
     assert stored.bracket[0].accent is None
     assert stored.awards[0].winners[0].accent is None
 
     feed = complete_feed()
     feed["bracket"][0]["accent"] = {"top": "#0077C0", "bottom": None}
     feed["champion"]["accent"] = "#F58426"
+    feed["champion"]["ink"] = "dark"
     feed["awards"][0]["winners"][0]["accent"] = "#0077C0"
     parsed = PlayoffsFeed.model_validate(feed)
 
@@ -785,6 +788,7 @@ def test_accepts_the_resolved_colors_or_nulls_and_reads_a_stored_feed_without_th
         "bottom": None,
     }
     assert parsed.champion is not None and parsed.champion.accent == "#F58426"
+    assert parsed.champion.ink == Ink.DARK
     assert parsed.awards is not None
     assert parsed.awards[0].winners[0].accent == "#0077C0"
 
@@ -830,3 +834,22 @@ def test_rejects_an_unknown_champion_field() -> None:
     feed["champion"]["extra"] = 1
 
     rejected(feed)
+
+
+@pytest.mark.parametrize("ink", ["light", "dark", None])
+def test_accepts_the_champion_ink_or_null(ink: str | None) -> None:
+    feed = complete_feed()
+    feed["champion"]["ink"] = ink
+
+    parsed = PlayoffsFeed.model_validate(feed)
+
+    assert parsed.champion is not None
+    assert parsed.champion.ink == (None if ink is None else Ink(ink))
+
+
+def test_rejects_a_champion_ink_that_is_not_light_or_dark() -> None:
+    feed = complete_feed()
+    feed["champion"]["ink"] = "grey"
+
+    with pytest.raises(ValidationError):
+        PlayoffsFeed.model_validate(feed)

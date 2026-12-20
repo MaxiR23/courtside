@@ -18,6 +18,7 @@
 	"defendingChampion": null,
 	"championAccent": null,
 	"defendingChampionAccent": null,
+	"championInk": null,
 	"stages": [
 		{
 			"stage": "group",

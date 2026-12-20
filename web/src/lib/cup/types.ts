@@ -1,7 +1,7 @@
 // Props of the Cup page. Components get pre-formatted strings and never a contract type.
 
 import type { RoundKey } from '#lib/cup/bracket-layout.ts';
-import type { CupRound, SlotId, StageStatus } from '#lib/contract/cup.ts';
+import type { CupRound, Ink, SlotId, StageStatus } from '#lib/contract/cup.ts';
 import type { InjuryTagStatus } from '#lib/game/types.ts';
 import type { HeroStatus } from '#lib/hero/types.ts';
 import type { ClinchView } from '#lib/standings/types.ts';
@@ -25,6 +25,7 @@ export type CupHeaderTeam = {
 	accent: string | null; // the feed's resolved color (ADR 0072); null: the neutral accent
 	strip: { primary: string; secondary: string } | null; // the bar; null: no bar
 	outline: string; // the outlined text: the code, else the initials (teamTile)
+	fill: { color: string; ink: Ink } | null; // the champion's paint (ADR 0089): its primary and the feed's ink, only when complete; null: the header as today
 };
 
 export type CupHeaderView = {

@@ -1,0 +1,145 @@
+// Champion paint reveal (ADR 0089): the one reveal of a painted header. A layer filled with
+// the champion's color grows over the header box, and the texts, tags, rules and nav of that
+// box move from their current colors to the ink while it does. The CSS holds the final
+// look; the animations only run on mount, and not at all under reduced motion.
+//
+// SEE: docs/design.md ("Interactions and motion"), docs/design-team-identity.md ("Champion paint")
+import type { Ink } from '#lib/contract/cup.ts';
+import { play, type PlayParams, type TokenReader } from '#lib/hero/motion.ts';
+
+export type { Ink };
+
+export type RevealPreset = {
+	durationToken: string;
+	easing: string; // a token name
+	keyframes: (read: TokenReader, at: string) => Keyframe[];
+};
+
+export const circleReveal: RevealPreset = {
+	durationToken: '--paint-circle-duration',
+	easing: '--paint-circle-ease',
+	keyframes: (read, at) => [
+		{ clipPath: `circle(${read('--paint-circle-from')} at ${at})` },
+		{ clipPath: `circle(${read('--paint-circle-to')} at ${at})` }
+	]
+};
+
+type InkRole = {
+	name: string;
+	from: string | null; // the token of the color the element has without paint; null: transparent
+	light: string; // the token of the role on a light ink
+	dark: string;
+};
+
+/** The colors a painted box gives its texts. The components draw inked elements with these. */
+export const INK_ROLES: readonly InkRole[] = [
+	{ name: '--ink-text', from: '--color-ink', light: '--paint-ink-light', dark: '--paint-ink-dark' },
+	{
+		name: '--ink-muted',
+		from: '--color-muted',
+		light: '--paint-ink-light-muted',
+		dark: '--paint-ink-dark-muted'
+	},
+	{
+		name: '--ink-accent',
+		from: '--color-accent',
+		light: '--paint-ink-light',
+		dark: '--paint-ink-dark'
+	},
+	{
+		name: '--ink-accent-light',
+		from: '--color-accent-light',
+		light: '--paint-ink-light',
+		dark: '--paint-ink-dark'
+	},
+	{
+		name: '--ink-rule',
+		from: '--color-divider',
+		light: '--paint-ink-light-rule',
+		dark: '--paint-ink-dark-rule'
+	},
+	{
+		name: '--ink-ring',
+		from: null,
+		light: '--paint-ink-light-ring',
+		dark: '--paint-ink-dark-ring'
+	}
+];
+
+/** The resting (final) look of the roles, set inline on the painted box. */
+export function inkStyle(ink: Ink): string {
+	return INK_ROLES.map((r) => `${r.name}: var(${r[ink]})`).join('; ');
+}
+
+let registered = false;
+
+/** Registers the roles as colors so they interpolate. Safe to call again. */
+export function registerInkRoles(): void {
+	if (registered) return;
+	if (typeof CSS === 'undefined' || typeof CSS.registerProperty !== 'function') return;
+	registered = true;
+	for (const role of INK_ROLES) {
+		try {
+			CSS.registerProperty({
+				name: role.name,
+				syntax: '<color>',
+				inherits: true,
+				initialValue: 'transparent'
+			});
+		} catch {
+			// already registered
+		}
+	}
+}
+
+/** The center of the origin relative to the box, as "x y" in px; the box center without an origin. */
+export function originAt(box: DOMRectReadOnly, origin: DOMRectReadOnly | null): string {
+	if (!origin) return '50% 50%';
+	const x = origin.left + origin.width / 2 - box.left;
+	const y = origin.top + origin.height / 2 - box.top;
+	return `${x}px ${y}px`;
+}
+
+/** The paint shape: the resting look is the CSS one. */
+export function paintParams(preset: RevealPreset, at: string): PlayParams {
+	return {
+		keyframes: (read) => preset.keyframes(read, at),
+		durationToken: preset.durationToken,
+		easing: preset.easing,
+		fill: 'backwards'
+	};
+}
+
+/** The ink roles, from their current colors to the ink, over the preset's own time. */
+export function inkParams(preset: RevealPreset, ink: Ink): PlayParams {
+	return {
+		keyframes: (read) => [
+			Object.fromEntries(INK_ROLES.map((r) => [r.name, r.from ? read(r.from) : 'transparent'])),
+			Object.fromEntries(INK_ROLES.map((r) => [r.name, read(r[ink])]))
+		],
+		durationToken: preset.durationToken,
+		easing: preset.easing,
+		fill: 'backwards'
+	};
+}
+
+/**
+ * Plays the paint on the layer and the ink on its box (the parent), once, on mount. The origin
+ * is the box's `[data-paint-origin]`, else its center. No `update`: a new prop never replays it.
+ */
+export function paint(node: HTMLElement, { preset, ink }: { preset: RevealPreset; ink: Ink }) {
+	registerInkRoles();
+	const box = node.parentElement;
+	const origin = box?.querySelector('[data-paint-origin]');
+	const at = box
+		? originAt(box.getBoundingClientRect(), origin?.getBoundingClientRect() ?? null)
+		: '50% 50%';
+	const shape = play(node, paintParams(preset, at));
+	const texts = box ? play(box, inkParams(preset, ink)) : undefined;
+	return {
+		destroy() {
+			shape?.destroy();
+			texts?.destroy();
+		}
+	};
+}

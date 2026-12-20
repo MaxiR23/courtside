@@ -29,6 +29,7 @@
 // - With no selected day the sheet opens on the month of the date shown
 // - The brand: off Home one link to / named Courtside holding the logo and the name, first in the row, on both layouts; on Home a span, not a link
 // - Sources: the 48px sheet rows, the 44px dropdown items and menu button, the nav type tokens, the 22px logo mark through --brand-mark-size; the brand link: 44px min-height on a.brand only (not on the Home span), color inherit, no underline, ink on hover, no outline override
+// - With an ink (a painted header, ADR 0089): the nav is inked, the brand is the masked mark and no image, the search trigger is inked, the rules read the ink roles and none touches the dropdown; without an ink it is as today
 // - The desktop nav controls, the brand link off Home and the sheet rows are out of a text selection
 //
 // What is covered:
@@ -718,5 +719,56 @@ describe('text selection', () => {
 		expect(rows.length).toBeGreaterThan(0);
 		for (const row of rows) expect(row.classList.contains('unselectable')).toBe(true);
 		expect(dialog.querySelector('time.row.date')?.classList.contains('unselectable')).toBe(true);
+	});
+});
+
+describe('the ink mode (ADR 0089)', () => {
+	const row = styleOf(source('components/NavRow.svelte'));
+
+	it('inks the nav, the brand mark and the search trigger with an ink', () => {
+		const { container } = render(NavRow, { props: { ...cupProps, ink: 'dark' as const } });
+		expect(container.querySelector('nav.nav-row')?.classList.contains('inked')).toBe(true);
+		const brand = container.querySelector('.brand');
+		expect(brand?.querySelector('span.brand-logo.brand-ink')?.getAttribute('aria-hidden')).toBe(
+			'true'
+		);
+		expect(brand?.querySelector('img')).toBeNull();
+		expect(container.querySelector('.nav-search')?.classList.contains('inked')).toBe(true);
+	});
+
+	it('inks the mobile search trigger too', () => {
+		const { container } = render(NavRow, {
+			props: { ...cupProps, layout: 'mobile' as const, ink: 'light' as const }
+		});
+		expect(container.querySelector('.nav-search')?.classList.contains('inked')).toBe(true);
+	});
+
+	it('is as today without an ink', () => {
+		const { container } = render(NavRow, { props: cupProps });
+		expect(container.querySelector('nav.nav-row')?.classList.contains('inked')).toBe(false);
+		expect(container.querySelector('.brand-ink')).toBeNull();
+		expect(container.querySelector('.brand img.brand-logo')).not.toBeNull();
+		expect(container.querySelector('.nav-search')?.classList.contains('inked')).toBe(false);
+	});
+
+	it('reads the ink roles for the brand, links, underline and menu button', () => {
+		expect(sets(row, '.inked .brand', 'color', 'var(--ink-text)')).toBe(true);
+		expect(sets(row, '.inked .link', 'color', 'var(--ink-muted)')).toBe(true);
+		expect(sets(row, '.inked .link.current', 'color', 'var(--ink-text)')).toBe(true);
+		expect(sets(row, '.inked .link.current', 'text-decoration-color', 'var(--ink-accent)')).toBe(
+			true
+		);
+		expect(sets(row, '.inked .menu-button', 'color', 'var(--ink-text)')).toBe(true);
+		expect(sets(row, '.brand-ink', 'background-color', 'currentColor')).toBe(true);
+		expect(sets(row, '.brand-ink', 'mask-image', 'var(--brand-mark-mask)')).toBe(true);
+		expect(sets(row, '.brand-ink', '-webkit-mask-image', 'var(--brand-mark-mask)')).toBe(true);
+	});
+
+	it('leaves the dropdown on its own surface and colors', () => {
+		const selectors = rulesOf(row).flatMap((r) => r.selectors);
+		expect(selectors.filter((s) => s.startsWith('.inked'))).not.toEqual([]);
+		for (const s of selectors.filter((s) => s.startsWith('.inked'))) {
+			expect(s).not.toMatch(/\.dropdown|\.item/);
+		}
 	});
 });

@@ -1,0 +1,223 @@
+// web/tests/lib/hero/reveal.test.ts
+//
+// Tests for the champion paint reveal.
+//
+// Tested:
+// - circleReveal grows a circle from the from token to the to token at the origin, over the circle duration and easing tokens
+// - originAt gives the origin's center relative to the box, and the box center without an origin
+// - inkStyle maps every role to its light token, and to its dark token
+// - inkParams animates every role from its current color token (the ring from transparent) to the ink token, over the preset's duration and easing, with backwards fill
+// - registerInkRoles registers each role once as an inherited color, and does nothing without CSS.registerProperty
+// - paint plays the shape on the layer and the ink on its parent, nothing under reduced motion or without animate, and destroy cancels both
+//
+// What is covered:
+// - Happy path, reduced motion, missing animation support
+//
+// Run with: cd web && pnpm exec vitest run tests/lib/hero/reveal.test.ts
+//
+// SEE: web/src/lib/hero/reveal.ts
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import {
+	circleReveal,
+	inkParams,
+	inkStyle,
+	INK_ROLES,
+	originAt,
+	paint,
+	paintParams,
+	registerInkRoles
+} from '../../../src/lib/hero/reveal';
+
+const tokens: Record<string, string> = {
+	'--paint-circle-duration': '1.8s',
+	'--paint-circle-ease': 'linear',
+	'--paint-circle-from': '0%',
+	'--paint-circle-to': '150%'
+};
+for (const r of INK_ROLES) {
+	if (r.from) tokens[r.from] = `from(${r.from})`;
+	tokens[r.light] = `light(${r.light})`;
+	tokens[r.dark] = `dark(${r.dark})`;
+}
+const read = (name: string) => tokens[name] ?? '';
+
+function rect(left: number, top: number, width: number, height: number): DOMRectReadOnly {
+	return { left, top, width, height } as DOMRectReadOnly;
+}
+
+function setup(withOrigin: boolean) {
+	for (const [name, value] of Object.entries(tokens)) {
+		document.documentElement.style.setProperty(name, value);
+	}
+	const box = document.createElement('div');
+	const layer = document.createElement('div');
+	box.append(layer);
+	if (withOrigin) {
+		const origin = document.createElement('div');
+		origin.setAttribute('data-paint-origin', '');
+		origin.getBoundingClientRect = () => rect(300, 60, 100, 100) as DOMRect;
+		box.append(origin);
+	}
+	box.getBoundingClientRect = () => rect(100, 10, 800, 400) as DOMRect;
+	const cancelLayer = vi.fn();
+	const cancelBox = vi.fn();
+	Object.assign(layer, { animate: vi.fn(() => ({ cancel: cancelLayer })) });
+	Object.assign(box, { animate: vi.fn(() => ({ cancel: cancelBox })) });
+	document.body.append(box);
+	return { box, layer, cancelLayer, cancelBox };
+}
+
+function reducedMotion(reduced: boolean) {
+	vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	document.body.replaceChildren();
+	document.documentElement.removeAttribute('style');
+});
+
+describe('circleReveal', () => {
+	it('grows a circle from the from token to the to token at the origin', () => {
+		expect(circleReveal.keyframes(read, '40px 50px')).toEqual([
+			{ clipPath: 'circle(0% at 40px 50px)' },
+			{ clipPath: 'circle(150% at 40px 50px)' }
+		]);
+		expect(circleReveal.durationToken).toBe('--paint-circle-duration');
+		expect(circleReveal.easing).toBe('--paint-circle-ease');
+	});
+});
+
+describe('originAt', () => {
+	it("gives the origin's center relative to the box", () => {
+		expect(originAt(rect(100, 10, 800, 400), rect(300, 60, 100, 100))).toBe('250px 100px');
+	});
+
+	it('gives the box center without an origin', () => {
+		expect(originAt(rect(100, 10, 800, 400), null)).toBe('50% 50%');
+	});
+});
+
+describe('inkStyle', () => {
+	it('maps every role to its light token', () => {
+		const style = inkStyle('light');
+		for (const r of INK_ROLES) expect(style).toContain(`${r.name}: var(${r.light})`);
+	});
+
+	it('maps every role to its dark token', () => {
+		const style = inkStyle('dark');
+		for (const r of INK_ROLES) expect(style).toContain(`${r.name}: var(${r.dark})`);
+	});
+});
+
+describe('inkParams', () => {
+	it('animates every role from its current color to the ink, the ring from transparent', () => {
+		const params = inkParams(circleReveal, 'dark');
+		const [from, to] = params.keyframes(read);
+		for (const r of INK_ROLES) {
+			expect(from[r.name]).toBe(r.from ? `from(${r.from})` : 'transparent');
+			expect(to[r.name]).toBe(`dark(${r.dark})`);
+		}
+		expect(from['--ink-ring']).toBe('transparent');
+		expect(params.durationToken).toBe('--paint-circle-duration');
+		expect(params.easing).toBe('--paint-circle-ease');
+		expect(params.fill).toBe('backwards');
+	});
+
+	it('holds the paint shape at its first look before it starts, with the preset time', () => {
+		const params = paintParams(circleReveal, '1px 2px');
+		expect(params.fill).toBe('backwards');
+		expect(params.durationToken).toBe('--paint-circle-duration');
+		expect(params.keyframes(read)[0]).toEqual({ clipPath: 'circle(0% at 1px 2px)' });
+	});
+});
+
+describe('registerInkRoles', () => {
+	it('registers each role once as an inherited color', async () => {
+		vi.resetModules();
+		const registerProperty = vi.fn();
+		vi.stubGlobal('CSS', { registerProperty });
+		const mod = await import('../../../src/lib/hero/reveal');
+		mod.registerInkRoles();
+		mod.registerInkRoles();
+		expect(registerProperty).toHaveBeenCalledTimes(INK_ROLES.length);
+		expect(registerProperty).toHaveBeenCalledWith({
+			name: '--ink-text',
+			syntax: '<color>',
+			inherits: true,
+			initialValue: 'transparent'
+		});
+	});
+
+	it('does nothing without CSS.registerProperty', () => {
+		vi.stubGlobal('CSS', {});
+		expect(() => registerInkRoles()).not.toThrow();
+	});
+
+	it('survives a role that is already registered', async () => {
+		vi.resetModules();
+		vi.stubGlobal('CSS', {
+			registerProperty: vi.fn(() => {
+				throw new Error('registered');
+			})
+		});
+		const mod = await import('../../../src/lib/hero/reveal');
+		expect(() => mod.registerInkRoles()).not.toThrow();
+	});
+});
+
+describe('paint', () => {
+	it('plays the shape on the layer and the ink on its parent, from the origin', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(true);
+		paint(layer, { preset: circleReveal, ink: 'light' });
+		const layerCall = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(layerCall[0][0].clipPath).toBe('circle(0% at 250px 100px)');
+		expect(layerCall[1].duration).toBe(1800);
+		expect(layerCall[1].fill).toBe('backwards');
+		const boxCall = (box.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(boxCall[0][1]['--ink-text']).toBe('light(--paint-ink-light)');
+		expect(boxCall[1].duration).toBe(1800);
+	});
+
+	it('grows from the box center without an origin', () => {
+		reducedMotion(false);
+		const { layer } = setup(false);
+		paint(layer, { preset: circleReveal, ink: 'dark' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[]
+		];
+		expect(call[0][0].clipPath).toBe('circle(0% at 50% 50%)');
+	});
+
+	it('plays nothing under reduced motion', () => {
+		reducedMotion(true);
+		const { layer, box } = setup(true);
+		paint(layer, { preset: circleReveal, ink: 'light' });
+		expect(layer.animate).not.toHaveBeenCalled();
+		expect(box.animate).not.toHaveBeenCalled();
+	});
+
+	it('plays nothing without animation support', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(true);
+		Object.assign(layer, { animate: undefined });
+		Object.assign(box, { animate: undefined });
+		expect(() => paint(layer, { preset: circleReveal, ink: 'light' }).destroy()).not.toThrow();
+	});
+
+	it('cancels both animations on destroy', () => {
+		reducedMotion(false);
+		const { layer, cancelLayer, cancelBox } = setup(true);
+		paint(layer, { preset: circleReveal, ink: 'light' }).destroy();
+		expect(cancelLayer).toHaveBeenCalledTimes(1);
+		expect(cancelBox).toHaveBeenCalledTimes(1);
+	});
+});
