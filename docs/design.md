@@ -31,7 +31,8 @@ A dark-mode, single-page site with two parts:
 | `InfoCell` | The one info cell: a 1px divider top border, the label through `Kicker`, the value in Barlow Condensed and an optional 13px muted sub-line. Its value size (`detail`, `hero` or `record`), weight and tabular figures come from its props, and content such as the team color swatches can take the place of the value. `ProfileCells` lays a list of them out in a grid |
 | `PageContainer` | The one page container: the centered content width and the side padding of every page body and home section |
 | `PageMeta` | The one per-page head: title, description, canonical, Open Graph and Twitter card from `web/src/lib/meta/head.ts`, or `noindex` alone on `/preview`. It draws nothing visible |
-| `PageHeader` | The one page header: the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the gaps, side padding and the sticky nav with token references; an `ink` for a painted header |
+| `PageHeader` | The one page header: the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the gaps, side padding and the sticky nav with token references; an `ink` for a painted header; `navTop` and `firstLineOffset` token references |
+| `ChampionDisc` | The one disc of a painted champion header (ADR 0090): the logo centered in a round disc of the paint color, an ink ring and a soft drop shadow; the page sizes its box |
 | `PaintReveal` | The painted layer of a champion header and its one reveal (ADR 0089); presets in `web/src/lib/hero/reveal.ts` |
 | `Hero` | The top section, rotating through the games of the day |
 | `HeroPlayerCard` | The hero player card: the player's cutout over the logo and glow layers, with the player strip, specified in `docs/design-team-identity.md`, "Right column: player card" |
@@ -100,7 +101,7 @@ The only color besides the neutrals is the steel accent. No team colors, except 
 
 ### Shape and elevation
 
-- **Square corners everywhere** (radius 0).
+- **Square corners everywhere** (radius 0), except the champion logo disc (ADR 0090).
 - **Blueprint frame:** a 1px divider border plus four "+" registration marks, 11 by 11px, made of 1px lines in `color-mix(in srgb, ink 55%, transparent)`, centered on each corner (offset -6px). Used on game cards, the hero image frame, highlight cards and the primary button.
 - **Hero frame shadow:** `0 50px 100px -24px rgba(0,0,0,.9)`.
 - **Floor shadow** under the hero frame: an ellipse, `radial-gradient(rgba(0,0,0,.9), transparent 70%)`, blur 10px, 56px below the frame.
@@ -113,7 +114,7 @@ The only color besides the neutrals is the steel accent. No team colors, except 
 - Side padding: `clamp(20px, 4vw, 48px)`.
 - Game list gap: 14px. Day strip gap: `clamp(4px, 1vw, 8px)`. Expanded panel section gap: 36px.
 - Header first line on mobile: `--header-first-line-offset-mobile` (0px). Under 680px every page header puts its first line (tag row, title row or status line, and its loading skeleton) this far below the nav row. It is the home hero's distance from the nav row to its status tag, measured at 390px. Rows below the first line keep their spacing. `PageHeader` applies it; the home hero has no first line.
-- Header first line on desktop: `--header-first-line-offset` (24px) between the nav row and the first line of every page header except the home hero, whose copy stays centered.
+- Header first line on desktop: `--header-first-line-offset` (24px) between the nav row and the first line of every page header except the home hero, whose copy stays centered, and except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090).
 
 ### Motion
 
@@ -127,8 +128,8 @@ Lucide at `stroke-width: 1.5`: `chevron-down` (expand), `play` (filled, highligh
 
 ## Page header
 
-- The nav row sits `--identity-hero-pad-top` below the top of the page (40px on desktop, 16px at 390px) on every page, and spans the content width with the page's side padding.
-- The first line sits `--header-first-line-offset` (24px) below the nav row on desktop and `--header-first-line-offset-mobile` under 680px.
+- The nav row sits `--identity-hero-pad-top` below the top of the page (40px on desktop, 16px at 390px) on every page, except a painted Cup header on desktop (`--cup-header-nav-top`, 9px; ADR 0090), and spans the content width with the page's side padding.
+- The first line sits `--header-first-line-offset` (24px) below the nav row on desktop and `--header-first-line-offset-mobile` under 680px, except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090).
 - On desktop the season selector sits on the first line, at the right edge of the content and top-aligned with it. A right column (the team record, the player photo, the Cup logo, the All-Star plate, the champion logo) starts `--past-select-height` plus `--game-list-gap` below the selector's top and never overlaps it. The selector stays on the first line at every desktop width: when the lead and right columns do not fit side by side the right column drops under the lead, and a page that wraps passes `columnsMin` (the sum of the column bases) so the selector leaves the column and the column loses the selector's offset. On mobile the selector is full width under the header.
 
 ## Shared components
@@ -138,6 +139,7 @@ A piece that owns a repeated style, markup or rule is the only place that style,
 | Piece | Guard test |
 |---|---|
 | `PageHeader` | `page-header-is-the-one-header.test.ts`, and `headers-first-line-offset.test.ts` for the first line offset |
+| `ChampionDisc` | `champion-disc-is-the-one-disc.test.ts` |
 | `PaintReveal` (`web/src/lib/hero/reveal.ts`) | `paint-reveal-is-the-one-reveal.test.ts` |
 | `PageContainer` | `page-container-is-the-one-content-width.test.ts` |
 | `SkeletonBone` | `skeleton-bone-is-the-one-bone.test.ts` |
@@ -329,7 +331,7 @@ The handoff ("Home — No games today") is a reference, not a spec. Where it dif
 | List entrance | When the list first scrolls into view, and on every day change, the cards stagger in: from opacity 0 and translateY(18px), 600ms each, 70ms apart |
 | Highlight card | Hover drops opacity to .92. Clicking replaces the thumbnail with the autoplaying player. Closing the card stops playback |
 | Spoiler-free mode | Optional setting. Final scores stay hidden and the card shows "Tap to reveal" until it is expanded |
-| Champion paint reveal | A circle from the champion logo grows over the header from 0% to 150% in 1.8s, `cubic-bezier(.2, .7, .2, 1)`, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once |
+| Champion paint reveal | A circle from the champion logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once |
 | Skeleton shimmer | Opacity 1 to .5 and back over 1.6s, ease-in-out, looping, while the first feed loads. Off under reduced motion |
 | Focus | `:focus-visible` gets a 2px accent outline with a 2px offset. Never the browser default |
 

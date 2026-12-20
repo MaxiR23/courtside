@@ -1,6 +1,6 @@
 # 0083. One page header for every page
 
-- Status: Superseded by 0088 for the grid background only
+- Status: Superseded by 0088 for the grid background only, and by 0090 for the painted Cup header's nav row and first line only
 - Date: 2026-10-29
 
 ## Context

@@ -137,6 +137,7 @@ Cross-cutting tests at the root of `web/tests/` keep a shared piece the only own
 
 | Test file | Protects |
 |---|---|
+| `champion-disc-is-the-one-disc.test.ts` | The champion logo disc: only `ChampionDisc` reads the ring role, the ring widths and the disc tokens. |
 | `paint-reveal-is-the-one-reveal.test.ts` | The champion paint reveal: only `reveal.ts` declares an ink role or registers a property, only `PaintReveal` uses the paint action, and no component writes a circle clip-path. |
 | `page-header-is-the-one-header.test.ts` | The page header: only `PageHeader` imports the nav row, only it and the calendar sheet import the season selector, and no component or route draws a square line grid. |
 | `headers-first-line-offset.test.ts` | The distance between the nav row and the first line: only `PageHeader` applies the offset tokens, and no component reaches into the nav row. Scans `web/src/lib/components` only. |

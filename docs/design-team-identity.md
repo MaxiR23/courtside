@@ -65,7 +65,7 @@ Reference pairs (away at home), used as the tests of the backend:
 [ADR 0089](adr/0089-champion-paint.md). On the Cup header (and, next, the Finals champion hero and the All-Star header after the event) the header box is painted with the champion's primary color, nav row included, with a hard edge.
 
 - **Ink rule**, computed by the backend: the WCAG relative luminance of the primary above 0.179 gives the `dark` ink, else `light`. Served as `CupFeed.championInk` and `Champion.ink`; `/web` computes no color.
-- **Inks**: light is `--color-ink` and dark is `--color-bg`; secondary texts at 84%, rules at 18%, the logo ring at 90%.
+- **Inks**: light is `--color-ink` and dark is `--color-bg`; secondary texts at 84%, rules at 18%, the disc ring at 100%.
 - **Ink roles**, set on the painted box and moved to by the reveal:
 
 | Role | From (without paint) | To |
@@ -75,12 +75,12 @@ Reference pairs (away at home), used as the tests of the backend:
 | `--ink-accent` | `--color-accent` | the ink |
 | `--ink-accent-light` | `--color-accent-light` | the ink |
 | `--ink-rule` | `--color-divider` | the ink at 18% |
-| `--ink-ring` | transparent | the ink at 90% |
+| `--ink-ring` | transparent | the ink |
 
-- **Logo ring**: an outline that follows the logo's silhouette (four chained drop shadows in the ink color, 6px, 5px on mobile) over the kept drop shadow.
+- **Logo disc** (ADR 0090): the logo sits centered in a round disc filled with the paint color, with a ring in the ink (6px, 5px on mobile) and a soft drop shadow (`0 30px 50px` at 35%, spread 6px at every width); the logo has no outline. The logo is a centered square of 70.71% of the disc (212px desktop, 106px mobile), never clipped. On desktop the disc's box is 300px, 125px below the first line, 112px above the timeline and 107px from the right edge.
 - **Nav**: the links, the current underline, the search trigger, the menu button and the brand mark (a one-color mask of `/logo-mark.svg`) follow the ink. The nav dropdown and the season selector keep their own surfaces and colors.
-- **Reveal**: a circle grows from the logo center over the header, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
-- The glow and the outline text are not drawn; the champion bar's primary half is not drawn.
+- **Reveal**: a circle grows from the logo center over the header, ending at the header's farthest corner from the logo, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
+- The glow and the outline text are not drawn; the champion bar's primary half is drawn in `--color-bg`.
 
 ## Home hero
 
@@ -205,7 +205,7 @@ Behavior of `TeamMark`:
 | Parallax | The existing parallax may stay |
 | Focus | `:focus-visible` as on the home; the selector buttons are keyboard operable |
 | Reduced motion | See Edge cases |
-| Champion paint reveal | A circle from the logo grows over the header from 0% to 150% in 1.8s `cubic-bezier(.2, .7, .2, 1)`, once on mount; the texts, tags, rules and nav move to the ink over the same time |
+| Champion paint reveal | A circle from the logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once on mount; the texts, tags, rules and nav move to the ink over the same time |
 
 ## Responsive
 
@@ -286,11 +286,13 @@ The champion paint tokens (ADR 0089), all in `tokens.css`:
 | `--paint-ink-light`, `--paint-ink-dark` | `--color-ink`, `--color-bg` |
 | `--paint-ink-light-muted`, `--paint-ink-dark-muted` | the ink at 84% |
 | `--paint-ink-light-rule`, `--paint-ink-dark-rule` | the ink at 18% |
-| `--paint-ink-light-ring`, `--paint-ink-dark-ring` | the ink at 90% |
+| `--paint-ink-light-ring`, `--paint-ink-dark-ring` | the ink |
 | `--paint-ring-width`, `--paint-ring-width-mobile` | 6px, 5px |
-| `--paint-ring`, `--paint-ring-mobile` | four chained drop shadows in `currentColor` |
-| `--paint-circle-duration`, `--paint-circle-ease` | 1.8s, `cubic-bezier(0.2, 0.7, 0.2, 1)` |
-| `--paint-circle-from`, `--paint-circle-to` | 0%, 150% |
+| `--paint-disc-shadow` | `0 30px 50px var(--paint-ring-width) rgba(0, 0, 0, 0.35)` |
+| `--paint-disc-logo-size` | `70.71%` |
+| `--paint-bar-primary` | `var(--color-bg)` |
+| `--paint-circle-duration`, `--paint-circle-ease` | 1.8s, `linear` |
+| `--paint-circle-from` | 0% |
 | `--brand-mark-mask` | `url('/logo-mark.svg')` |
 
 ## Strings
