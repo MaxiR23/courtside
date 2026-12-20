@@ -14,6 +14,7 @@
 // - Sets aria-busy only when busy
 // - Renders the backdrop before the nav bar and marks the home
 // - Sets the side padding, gaps, flex values and sticky nav values as custom properties, and none unless given
+// - With an ink (ADR 0089) the band divider reads the rule role and the after rows are positioned above the paint; without one the header is not inked
 // - With an ink (ADR 0089) the header holds every ink role of inkStyle and the nav row is inked; without it no ink role and the nav is not inked
 // - Raises the nav bar only with a sticky nav, and clips the sides only with clip
 // - Sets the nav top, the first-line offset, the side gap and the content width in its rules
@@ -418,6 +419,13 @@ describe('PageHeader ink', () => {
 		expect(container.querySelector('nav.nav-row.inked')).toBeTruthy();
 	});
 
+	it('inks the band divider and stacks the after rows above the paint', () => {
+		const { container } = draw({ ink: 'dark' });
+		expect(container.querySelector('header.inked')).toBeTruthy();
+		expect(ruleOf('.inked .band').get('border-bottom-color')).toBe('var(--ink-rule)');
+		expect(ruleOf('.after-inner').get('position')).toBe('relative');
+	});
+
 	it('sets the light roles with the light ink', () => {
 		const { container } = draw({ ink: 'light' });
 		const header = container.querySelector('header') as HTMLElement;
@@ -429,5 +437,6 @@ describe('PageHeader ink', () => {
 		const header = container.querySelector('header') as HTMLElement;
 		expect(header.getAttribute('style') ?? '').not.toContain('--ink-');
 		expect(container.querySelector('nav.nav-row.inked')).toBeNull();
+		expect(container.querySelector('header.inked')).toBeNull();
 	});
 });

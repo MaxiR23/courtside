@@ -5,7 +5,14 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Props =
-		{ status: HeroStatus } | { injury: InjuryTagStatus } | { text: string; accent?: boolean }; // free text, such as a game tag
+		| { status: HeroStatus }
+		| { injury: InjuryTagStatus }
+		| {
+				text: string; // free text, such as a game tag
+				accent?: boolean;
+				borderColor?: string; // a token reference that replaces the accent border (the ink of a painted header)
+				color?: string; // a token reference that replaces the accent text color
+		  };
 
 	let props: Props = $props();
 
@@ -46,7 +53,12 @@
 		color={injuryLook.color}
 	/>
 {:else if 'text' in props}
-	<Tag text={props.text} variant={props.accent ? 'accent' : 'outline'} />
+	<Tag
+		text={props.text}
+		variant={props.accent ? 'accent' : 'outline'}
+		borderColor={props.borderColor}
+		color={props.color}
+	/>
 {:else if 'status' in props}
 	<Tag text={labels[props.status]()} />
 {/if}

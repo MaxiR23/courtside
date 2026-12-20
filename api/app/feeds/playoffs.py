@@ -12,7 +12,8 @@
 #
 # SEE: docs/api/playoffs.md, docs/adr/0032-playoffs-feed.md,
 # docs/adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md,
-# docs/adr/0073-no-champion-record-or-point-differential-in-the-playoffs-feed.md
+# docs/adr/0073-no-champion-record-or-point-differential-in-the-playoffs-feed.md,
+# docs/adr/0089-champion-paint.md
 
 import datetime as dt
 from enum import StrEnum
@@ -39,7 +40,7 @@ from app.feeds.games import (
     TeamCode,
     UtcDatetime,
 )
-from app.feeds.opponent import Opponent, Side
+from app.feeds.opponent import Opponent, Side, TeamColors
 from app.feeds.player import SeasonLabel
 from app.feeds.standings import (
     Clinch,
@@ -422,6 +423,9 @@ class Champion(FeedModel):
     accent: HexColor | None = None
     # The ink of the champion's primary color (ADR 0089), added when served; null in the stored file.
     ink: Ink | None = None
+    # The champion's identity colors (ADR 0089), the paint of the Finals champion hero;
+    # the same colors that give ink. Added when served; null in the stored file.
+    colors: TeamColors | None = None
 
     @model_validator(mode="before")
     @classmethod

@@ -2,6 +2,7 @@
 
 import type {
 	Conference,
+	Ink,
 	LeaderCategory,
 	PlayInGameKind,
 	PlayoffStage,
@@ -50,6 +51,7 @@ export type ChampionHeroView = {
 	subline: string; // "Won the series 4–1 over Summit · Jun 4 – Jun 19"
 	accent: string | null; // the champion's resolved color from the feed (ADR 0072); null: the neutral accent
 	games: ChampionGameView[]; // one per final Finals game, in feed order
+	fill: { color: string; edge: string | null; ink: Ink } | null; // the champion's paint (ADR 0089): its served identity primary, the secondary as the leading edge, and the feed's ink; null: the hero as today
 };
 
 export type PlayoffsHeaderView = {

@@ -103,18 +103,20 @@ Everything under "Implementation rules" in `docs/design.md` and `docs/design-cup
 The complete state opens with the hero (`ChampionHero`, used by `PlayoffsHeader`). It has no background photo, no stats row, no buttons and no plate.
 
 - **Section:** the band of `PageHeader`: full width, a 1px bottom divider, the ground background. Content width and side padding of every page, first row at `--header-first-line-offset` below the nav row, bottom padding `clamp(32px, 4vw, 48px)`.
-- **Glow:** a radial circle of the champion's resolved team color (ADR 0068) at 32%, `min(900px, 80vw)` wide, anchored right behind the logo.
+- **Glow:** a radial circle of the champion's resolved team color (ADR 0068) at 32%, `min(900px, 80vw)` wide, anchored right behind the logo. Not drawn on a painted hero.
+- **Paint** ([ADR 0089](adr/0089-champion-paint.md), [ADR 0091](adr/0091-finals-champion-hero-paint.md)): with the champion's served colors and ink the whole header (nav, band and stage strip) is painted with `champion.colors.primary`; the label, tags, trophy, H1, subline, game strip, band divider and stage strip follow the ink roles of `docs/design-team-identity.md` ("Champion paint"); the logo sits in `ChampionDisc` ([ADR 0090](adr/0090-champion-logo-disc.md)) in a 320px box, 90px below the first line, 126px above the strip and 84px from the right edge on desktop, 230px on mobile; the glow is not drawn. With no colors, no ink or a historical champion the hero is as described here.
+  - **Painted desktop** (ADR 0091), each value a token: the nav row's top 9px (`--playoffs-hero-nav-top`), the first line 27px below it (`--playoffs-hero-first-line-offset`), the row gap 22px (`--playoffs-hero-gap-painted`), the H1 at `clamp(72px, 12.2vw, 156px)` with line-height .8 (`--playoffs-hero-title-size-painted`, `--playoffs-hero-title-leading-painted`), the state line uppercase at the caption size with .14em tracking (`--playoffs-hero-state-tracking`), the strip columns 20px apart (`--playoffs-hero-strip-gap-painted`) and its scores at `clamp(20px, 2.5vw, 32px)` (`--playoffs-hero-strip-score-size-painted`). Mobile keeps its layout.
 - **First row:** on desktop the label row is the first line of the lead column, beside the right column (selector, then logo), not a row above both columns. It is one line: the trophy and the label "{year} NBA Champions" on the left, then the single season tag (the season, or "Season {season}" on a past one) and the state line ("Complete"), then, in the right column, the season selector at the right edge (the page header's rule); the selector stays on the first line whatever the width. The logo column starts below the selector. Under 680px the row is two lines that never wrap mid-item: line 1 the trophy and "{year} NBA Champions", line 2 the single season tag and the state line. On mobile the selector stays below the stage strip and the row sits above the logo.
 - **Main row:** two flex columns, each `1 1 var(--playoffs-hero-column-min)` (460px); when they do not fit side by side the right column drops under the lead, and the selector stays on the first line.
-  - **Left:** the trophy line drawing (26x54, 1.5px stroke, accent light) and the label (13px, .16em tracking, uppercase, accent light) are in the first row. The H1 "{city}<br>{team}" at `clamp(72px, 10.5vw, 156px)`, line-height .82, uppercase. A subline (18px): "Won the series {W}–{L} over {opponent city} · {dates}"; the result, the opponent and the dates come from the feed.
+  - **Left:** the trophy line drawing (20x41, 1.5px stroke, accent light) and the label (13px, .16em tracking, uppercase, accent light) are in the first row. The H1 "{city}<br>{team}" at `clamp(72px, 10.5vw, 156px)`, line-height .82, uppercase. A subline (18px): "Won the series {W}–{L} over {opponent city} · {dates}"; the result, the opponent and the dates come from the feed.
   - **Right:** the champion's logo from the feed's `logo` object, up to 400px square, `object-fit: contain`, `filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .6))`.
-- **Game strip:** one equal column per Finals game played (4 to 7), under a 1px top border at ink 18%. Each column shows "G{n}" (11px, uppercase, muted) above the score from the champion's side (such as `105–95`) at `clamp(20px, 2.4vw, 28px)`; a win in ink, a loss muted. Each column is read as "Game {n}, {score}, won" or "lost" (the visible "G{n}" and score are hidden from assistive technology) and the link has no label of its own. The whole strip is one link to the Finals series section on the page (the scroll the old "Relive the series" button did).
+- **Game strip:** one equal column per Finals game played (4 to 7), under a 1px top border at ink 18%. Each column shows "G{n}" (11px, uppercase, muted) above the score from the champion's side (such as `105–95`) at `clamp(20px, 2.4vw, 28px)` (Barlow Condensed 600); a win in ink, a loss muted (on paint, the lost score uses the `--ink-faint` role). Each column is read as "Game {n}, {score}, won" or "lost" (the visible "G{n}" and score are hidden from assistive technology) and the link has no label of its own. The whole strip is one link to the Finals series section on the page (the scroll the old "Relive the series" button did).
 - **Mobile (under 680px):** the trophy is 16x34 and the label 11px; the logo is centered at 230px above the H1; the H1 is 72px; the subline 15px; the strip scores 18px.
 - There is no franchise history and no records ticker, and no count-up.
 
 ### Trophy drawing
 
-- The trophy is a small original line drawing in the site's blueprint style: a cup on a stepped base with two handles, drawn only with lines. It is not a copy of any real trophy and carries no name, no dimensions, no materials and no text.
+- The trophy is a small original line drawing in the site's blueprint style: a ball on a tapered column over a square base, drawn only with lines (the owner's approved image). It carries no name, no dimensions, no materials and no text.
 - It is one inline SVG with a stroke and no fill, `vector-effect: non-scaling-stroke`, and an accessible title "{year} NBA Champions". It is decorative beside the label and hidden from assistive technology when the label is next to it.
 
 ## Finals MVP
@@ -306,6 +308,7 @@ Same size, letter spacing and truncation as the Cup tag: 11px, .16em, uppercase,
 | Polling | Playoffs and finals feeds every 5 minutes once the playoffs feed's `state` is `complete`, every 60 seconds otherwise; paused while the tab is hidden and refreshed when it is visible again |
 | Series card | First tap selects (desktop: the result panel shows below; under 1180px: the sheet opens); a second tap on a complete selected series opens `/playoffs/series` |
 | Hero game strip | One link that scrolls to the Finals series section |
+| Champion paint reveal | A diagonal curtain sweeps in from the right: the secondary color first, then the primary 140ms later, each from `polygon(130% 0, 130% 0, 110% 100%, 110% 100%)` to `polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)` in 1.3s, `linear` (the paint ease); one layer without a secondary. Once when the hero appears, never on scroll; the texts, tags, rules and nav move to the ink with the primary layer. Under reduced motion the painted hero shows at once |
 | Game tabs | Select the game; the active tab has an accent bottom rule |
 | Leader tabs | Switch the category |
 | Head to head tabs | Switch the finalist in the averages table |
@@ -330,6 +333,19 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | `--playoffs-hero-logo-size` | 400px | Hero logo, up to (230px on mobile) |
 | `--playoffs-hero-strip-score-size` | `clamp(20px, 2.4vw, 28px)` | Hero game strip score (18px on mobile) |
 | `--playoffs-hero-strip-rule` | ink at 18% | Hero game strip top border |
+| `--playoffs-trophy-width`, `--playoffs-trophy-height` | 20px, 41px | Trophy drawing (16x34 on mobile) |
+| `--playoffs-hero-nav-top` | 9px | Painted hero: nav row top on desktop |
+| `--playoffs-hero-first-line-offset` | 27px | Painted hero: first line below the nav row |
+| `--playoffs-hero-gap-painted` | 22px | Painted hero: row gap |
+| `--playoffs-hero-title-size-painted` | `clamp(72px, 12.2vw, 156px)` | Painted hero H1 |
+| `--playoffs-hero-title-leading-painted` | .8 | Painted hero H1 line height |
+| `--playoffs-hero-disc-size` | 320px | Painted hero disc box |
+| `--playoffs-hero-disc-top`, `--playoffs-hero-disc-bottom`, `--playoffs-hero-disc-right` | 90px, 126px, 84px | Painted hero disc margins |
+| `--playoffs-hero-state-tracking` | .14em | Painted hero state line |
+| `--playoffs-hero-strip-gap-painted` | 20px | Painted hero strip column gap |
+| `--playoffs-hero-strip-score-size-painted` | `clamp(20px, 2.5vw, 32px)` | Painted hero strip score |
+| `--paint-curtain-duration`, `--paint-curtain-lead`, `--paint-curtain-ease` | 1.3s, 140ms, `var(--paint-circle-ease)` | Champion paint curtain |
+| `--paint-curtain-from`, `--paint-curtain-to` | the polygons of the reveal | Champion paint curtain shapes |
 | `--playoffs-trophy-stroke` | 1.5px | Hero trophy line |
 | `--playoffs-mvp-title-size` | `clamp(32px, 3.4vw, 44px)` | Finals MVP H2 |
 | `--playoffs-mvp-photo-columns-mobile` | `minmax(0, 1fr)` | Finals MVP card inner grid under 680px |
@@ -567,7 +583,7 @@ Keys are camelCase. Nullable fields are always present and `null` when absent. T
 - The picture tables: per conference, seeds 1 to 10 with team, record, GB, clinch tag and the line markers.
 - The play-in: per conference the three games with teams, scores, status, date, game id when the game exists, the outcome and the slots with their regular season places.
 - The bracket: the 15 series in bracket order, each with round, conference, slot labels as keys and parts, both teams (code, name, color, seed), wins per team and the series summary from the feed, status, winner, the "Currently" team during the regular season, and the games played (game number, date, home and away, scores, overtime flag, winner, game id when it exists, venue, broadcast).
-- The champion block when complete: team, series result and dates.
+- The champion block when complete: team, series result and dates, and, when served, its resolved accent, ink and identity colors.
 - The leaders: nine categories, each with the five leaders (rank, player, photo, team, value).
 - The awards: the awards with winners (player or team of five players, photo, team) and the code of each.
 - The conference finals MVPs and the Finals MVP block (name, photo, postseason averages).

@@ -12,6 +12,7 @@
 // - One season tag: the past tag replaces the season, with and without the hero
 // - Four stages draw a four-column strip
 // - Spanish copy
+// - The stage strip is inked only when the hero is painted (ADR 0089)
 // - The first line is inside the page header's .first-line in every state; with the hero the stage strip comes after the band
 //
 // What is covered:
@@ -239,5 +240,27 @@ describe('PlayoffsHeader season selector and tag', () => {
 		d.unmount();
 		const e = show({ layout: 'desktop', header: header('playoffs-bracket.json') });
 		expect(e.container.querySelector('header')?.classList.contains('mobile')).toBe(false);
+	});
+});
+
+describe('PlayoffsHeader painted hero', () => {
+	it('inks the stage strip after the band with a painted champion', () => {
+		const source = feed('playoffs-complete.json');
+		source.champion!.colors = { primary: '#0077c0', secondary: null };
+		source.champion!.ink = 'light';
+		const { container } = show({ header: toPlayoffsView(source, null).header });
+		const strip = container.querySelector('ol.stage-strip.inked') as HTMLElement;
+		expect(strip).toBeTruthy();
+		const band = container.querySelector('.band') as HTMLElement;
+		expect(band.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('does not ink the stage strip without a fill or without a hero', () => {
+		const stored = show({ header: header('playoffs-complete.json') });
+		expect(stored.container.querySelector('ol.stage-strip')).toBeTruthy();
+		expect(stored.container.querySelector('ol.stage-strip.inked')).toBeNull();
+		stored.unmount();
+		const picture = show({ header: header('playoffs-picture.json') });
+		expect(picture.container.querySelector('ol.stage-strip.inked')).toBeNull();
 	});
 });

@@ -27,6 +27,7 @@
 // - Award names and short codes in Spanish from the award code; English short codes unchanged
 // - A scheduled series game with no venue shows its date alone (ADR 0064)
 // - Spanish copy
+// - The champion hero fill (ADR 0089): the served colors and ink; a null secondary gives a null edge; null colors, null ink, a historical team and a stored feed give none; it never reads team.colors
 // - The champion carries the feed's logo into the hero view; a null logo leaves the key out
 // - The MVP cards get the team's full name and logo from the bracket, the feed's accent, and the drawn code when the team is not in the bracket
 //
@@ -287,6 +288,53 @@ describe('toPlayoffsView header', () => {
 		f.champion!.accent = null;
 		expect(f.champion!.team.colors.primary).not.toBeNull();
 		expect(view(f).header.hero!.accent).toBeNull();
+	});
+
+	describe('champion hero fill', () => {
+		const painted = (
+			colors: { primary: string; secondary: string | null } | null,
+			ink: 'light' | 'dark' | null
+		) => {
+			const f = complete();
+			f.champion!.colors = colors;
+			f.champion!.ink = ink;
+			return f;
+		};
+
+		it('is the served identity colors and ink', () => {
+			const f = painted({ primary: '#0077c0', secondary: '#c4ced4' }, 'dark');
+			expect(view(f).header.hero!.fill).toEqual({
+				color: '#0077c0',
+				edge: '#c4ced4',
+				ink: 'dark'
+			});
+		});
+
+		it('has no edge without a secondary', () => {
+			const f = painted({ primary: '#0077c0', secondary: null }, 'light');
+			expect(view(f).header.hero!.fill).toEqual({ color: '#0077c0', edge: null, ink: 'light' });
+		});
+
+		it('is null without colors, without ink and for a historical team', () => {
+			expect(view(painted(null, 'light')).header.hero!.fill).toBeNull();
+			expect(
+				view(painted({ primary: '#0077c0', secondary: null }, null)).header.hero!.fill
+			).toBeNull();
+			const f = painted({ primary: '#0077c0', secondary: null }, 'light');
+			f.champion!.team.historical = true;
+			expect(view(f).header.hero!.fill).toBeNull();
+		});
+
+		it('never reads the colors of the team', () => {
+			const f = painted({ primary: '#0077c0', secondary: '#c4ced4' }, 'light');
+			f.champion!.team.colors = { primary: '#111111', secondary: '#222222' };
+			expect(view(f).header.hero!.fill?.color).toBe('#0077c0');
+			expect(view(f).header.hero!.fill?.edge).toBe('#c4ced4');
+		});
+
+		it('is null for a stored feed without the keys', () => {
+			expect(view(complete()).header.hero!.fill).toBeNull();
+		});
 	});
 
 	it('gives the Finals MVP the full name and the logo of its team from the bracket', () => {

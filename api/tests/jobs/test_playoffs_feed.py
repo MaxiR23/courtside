@@ -34,6 +34,7 @@
 # What is covered:
 # - Pure logic: happy path, edges and errors; the built feed validates
 # - Feed kind: success publishes a valid feed, failure keeps the last valid feed, expiry edges
+# - Serve: the champion carries the resolved accent, ink and identity colors (a null secondary passes through, no identity gives null), never in the stored file (ADR 0072, ADR 0089)
 #
 # Fixtures use the league's own team codes, made-up names, arenas and broadcasters.
 #
@@ -2562,11 +2563,13 @@ async def test_a_served_feed_carries_the_resolved_colors_and_the_stored_file_non
     stored = kit.stored()
     assert stored is not None and stored.champion is not None
     assert stored.champion.accent is None and stored.champion.ink is None
+    assert stored.champion.colors is None
     assert all(series.accent is None for series in stored.bracket)
     assert served.champion is not None
     assert served.champion.team.code == seed(EAST, 1)
     assert served.champion.accent == "#ef3b24"
     assert served.champion.ink == Ink.LIGHT
+    assert served.champion.colors == DARK
     first = first_round(served)
     assert codes(first.top) == seed(EAST, 1) and codes(first.bottom) == seed(EAST, 8)
     assert first.accent.model_dump() == {"top": "#ef3b24", "bottom": "#0077c0"}
@@ -2591,6 +2594,8 @@ def test_a_light_champion_color_gives_the_dark_ink() -> None:
     served = with_accents(feed, identities_of(**{seed(EAST, 1): light}))
 
     assert served.champion is not None and served.champion.ink == Ink.DARK
+    assert served.champion.colors == light
+    assert with_accents(feed, {}).champion.colors is None  # type: ignore[union-attr]
     assert with_accents(feed, {}).champion is not None
     assert with_accents(feed, {}).champion.ink is None  # type: ignore[union-attr]
 

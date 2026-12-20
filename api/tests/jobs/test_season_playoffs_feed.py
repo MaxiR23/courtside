@@ -35,6 +35,7 @@
 # What is covered:
 # - Pure status logic: happy path, edges and errors
 # - Feed kind: success publishes a valid feed, failure with nothing stored is unavailable, kept for good
+# - The kind: a past season served from a stored file gets the champion accent, ink and identity colors with no request (ADR 0089)
 #
 # Fake adapters and a fake clock are passed to the kind, so no test uses a real
 # source or the real clock.
@@ -1445,6 +1446,7 @@ async def test_a_stored_feed_without_the_colors_is_served_with_them_and_no_reque
     assert kit.calls == []
     assert served.champion is not None and served.champion.accent == "#0077c0"
     assert served.champion.ink == Ink.LIGHT
+    assert served.champion.colors == TeamColors(primary="#0077c0", secondary="#c4ced4")
     assert served.bracket
     for series in served.bracket:
         assert series.accent is not None

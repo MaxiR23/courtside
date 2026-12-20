@@ -7,6 +7,7 @@
 // - The current class on in progress, done on complete, neither on next and upcoming
 // - The mobile class with the mobile layout, none with the desktop layout
 // - Five columns: the five class, five stages in order, the mobile and five classes together
+// - With an ink (ADR 0089) the list is inked and its rules and texts read the ink roles; without one it is not inked
 // - Spanish copy
 //
 // What is covered:
@@ -137,5 +138,29 @@ describe('StageStrip', () => {
 		render(StageStrip, { props: { stages: stages(), layout: 'desktop' } });
 		expect(screen.getByText('Por definir')).toBeTruthy();
 		expect(screen.getByText('En curso')).toBeTruthy();
+	});
+});
+
+describe('StageStrip ink', () => {
+	const source = readFileSync(
+		join(import.meta.dirname, '../../../src/lib/components/StageStrip.svelte'),
+		'utf8'
+	);
+
+	it('is inked only with an ink', () => {
+		const inked = render(StageStrip, {
+			props: { stages: stages(), layout: 'desktop', ink: 'dark' }
+		});
+		expect(inked.container.querySelector('ol.stage-strip.inked')).toBeTruthy();
+		const plain = render(StageStrip, { props: { stages: stages(), layout: 'desktop' } });
+		expect(plain.container.querySelector('ol.stage-strip.inked')).toBeNull();
+	});
+
+	it('reads the ink roles in its rules', () => {
+		expect(source).toContain('.inked .stage {\n\t\tborder-top-color: var(--ink-rule);');
+		expect(source).toContain('.inked .stage.done {\n\t\tborder-top-color: var(--ink-accent);');
+		expect(source).toContain('.inked .label {\n\t\tcolor: var(--ink-text);');
+		expect(source).toContain('.inked .status {\n\t\tcolor: var(--ink-muted);');
+		expect(source).toContain('.inked .current .status {\n\t\tcolor: var(--ink-accent-light);');
 	});
 });

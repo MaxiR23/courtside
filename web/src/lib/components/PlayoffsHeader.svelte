@@ -40,7 +40,12 @@
 
 {#snippet stages()}
 	{#if header}
-		<StageStrip stages={header.stages} {layout} columns={header.stages.length === 5 ? 5 : 4} />
+		<StageStrip
+			stages={header.stages}
+			{layout}
+			columns={header.stages.length === 5 ? 5 : 4}
+			ink={header.hero?.fill?.ink ?? null}
+		/>
 	{/if}
 {/snippet}
 

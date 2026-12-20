@@ -9,7 +9,7 @@
 	type Props = {
 		nav: Omit<ComponentProps<typeof NavRow>, 'layout' | 'ink'>; // NavRow's props: page, hrefs, home extras
 		layout: RowLayout;
-		ink?: Ink | null; // a painted header (ADR 0089): sets the ink roles on the box and inks the nav row; null: as today
+		ink?: Ink | null; // a painted header (ADR 0089): sets the ink roles on the box and inks the nav row and the band divider; null: as today
 		seasonSelect?: SeasonControl | null; // desktop: on the first line at the right edge; mobile: full width last
 		first?: Snippet; // the first line (the home has none: its copy stays centered)
 		body?: Snippet; // under the first line, in the lead column
@@ -80,6 +80,7 @@
 	class:home
 	class:divider
 	class:clip
+	class:inked={ink != null}
 	aria-busy={busy ? 'true' : undefined}
 	style={ink ? inkStyle(ink) : undefined}
 	style:--page-header-side-padding={sidePadding}
@@ -140,7 +141,8 @@
 	}
 
 	.nav-bar,
-	.main-box {
+	.main-box,
+	.after-inner {
 		position: relative;
 	}
 
@@ -179,6 +181,10 @@
 	.band {
 		overflow: hidden;
 		border-bottom: var(--hairline) solid var(--color-divider);
+	}
+
+	.inked .band {
+		border-bottom-color: var(--ink-rule);
 	}
 
 	.band .main-inner {

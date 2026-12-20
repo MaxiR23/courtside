@@ -9,7 +9,7 @@
 	import TeamMark from '#lib/components/TeamMark.svelte';
 	import type { CupHeaderView, StageView } from '#lib/cup/types.ts';
 	import { play } from '#lib/hero/motion.ts';
-	import { circleReveal } from '#lib/hero/reveal.ts';
+	import { circleReveal, INK_TAG } from '#lib/hero/reveal.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { RowLayout } from '#lib/schedule/types.ts';
 	import type { SeasonControl } from '#lib/season/types.ts';
@@ -47,9 +47,7 @@
 	const offset = $derived(
 		lift ? 'var(--cup-header-first-line-offset)' : 'var(--header-first-line-offset)'
 	);
-	const tagInk = $derived(
-		fill ? { borderColor: 'var(--ink-accent)', color: 'var(--ink-accent-light)' } : {}
-	);
+	const tagInk = $derived(fill ? INK_TAG : {});
 
 	const datesLine = (stage: StageView): string =>
 		stage.note ? `${stage.dates} · ${stage.note}` : stage.dates;

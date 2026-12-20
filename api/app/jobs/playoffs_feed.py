@@ -1258,13 +1258,17 @@ def with_accents(
     feed: PlayoffsFeed, identities: Mapping[str, TeamIdentity]
 ) -> PlayoffsFeed:
     """The feed with the resolved team colors of its series, champion and Finals MVP
-    winners, and the ink of the champion's color, added when it is served (ADR 0072,
+    winners, and the ink and identity colors of the champion, added when it is served (ADR 0072,
     ADR 0089)."""
     champion = feed.champion
     if champion is not None:
         colors = team_colors(champion.team, identities)
         champion = champion.model_copy(
-            update={"accent": resolved_color(colors), "ink": ink_of(colors)}
+            update={
+                "accent": resolved_color(colors),
+                "ink": ink_of(colors),
+                "colors": colors,
+            }
         )
     awards = feed.awards
     if awards is not None:
