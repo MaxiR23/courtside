@@ -8,7 +8,7 @@
 // - Shows each page header with its loading skeleton
 // - Shows the page bodies of each page
 // - Shows the playoffs with and without the champion hero
-// - Shows the All-Star header before, live and after
+// - Shows the All-Star header before, live and after (with an MVP and with the score plate), and the after sections Games, MVP, Teams
 // - Shows the season select on the pages that have one, in the header on desktop and full width on mobile
 // - Uses no external URL and names no real source
 //
@@ -39,7 +39,8 @@ const READY = [
 	...both('playoffs-champion'),
 	...both('all-star-before'),
 	...both('all-star-live'),
-	...both('all-star-after')
+	...both('all-star-after'),
+	...both('all-star-after-score')
 ];
 const LOADING = [
 	...both('home-hero-loading'),
@@ -64,6 +65,7 @@ const IDS = [
 	...both('all-star-before'),
 	...both('all-star-live'),
 	...both('all-star-after'),
+	...both('all-star-after-score'),
 	...both('all-star-loading')
 ];
 
@@ -84,7 +86,7 @@ describe('page catalog', { timeout: 30_000 }, () => {
 		const ids = sections.map((section) => section.id);
 		expect(ids).toEqual(IDS);
 		expect(new Set(ids).size).toBe(ids.length);
-		expect(ids).toHaveLength(48);
+		expect(ids).toHaveLength(50);
 		for (const section of sections) {
 			expect(section.firstElementChild?.tagName).toBe('H2');
 		}
@@ -138,7 +140,11 @@ describe('page catalog', { timeout: 30_000 }, () => {
 			expect(at(`game-${layout}`).querySelector('#score')).toBeTruthy();
 			expect(at(`series-${layout}`).querySelectorAll('.games .cards > li')).toHaveLength(2);
 		}
-		expect(sectionIds(at('all-star-after-desktop'), '.sections > section')).toContain('mvp');
+		expect(sectionIds(at('all-star-after-desktop'), '.sections > section')).toEqual([
+			'games',
+			'mvp',
+			'teams'
+		]);
 		expect(at('day-desktop').querySelectorAll('ul.games:not(.bones) > li')).toHaveLength(2);
 		expect(at('home-body').querySelectorAll('.games > li')).toHaveLength(3);
 	});
@@ -162,8 +168,11 @@ describe('page catalog', { timeout: 30_000 }, () => {
 		expect(live).toContain('All-Star live now');
 		expect(live).toContain('Live · Semifinals');
 		const after = text(entryIn(container, 'all-star-after-desktop'));
-		expect(after).toContain('All-Star recap');
+		expect(after).toContain('Champions of the day');
 		expect(after).toContain('25–23');
+		expect(after).toContain('All-Star MVP');
+		const score = text(entryIn(container, 'all-star-after-score-desktop'));
+		expect(score).toContain('25–23');
 	});
 
 	it('shows the season select on the pages that have one, in the header on desktop and full width on mobile', () => {

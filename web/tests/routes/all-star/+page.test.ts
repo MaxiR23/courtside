@@ -178,7 +178,9 @@ describe('All-Star page', () => {
 	it('renders the live state', async () => {
 		stubFetch(answerWith(fixture('live')));
 		const { container } = await renderPage();
-		expect(screen.getByText('Live now', { selector: '.copy > .kicker' })).toBeTruthy();
+		expect(
+			screen.getByText('Live now', { selector: '.copy > .kicker > .kicker-text' })
+		).toBeTruthy();
 		expect(ids(container)).toEqual(['games', 'teams']);
 		expect(container.querySelector('.clock')?.textContent).toBe('5:12');
 	});
@@ -187,8 +189,8 @@ describe('All-Star page', () => {
 		stubFetch(answerWith(fixture('after')));
 		const { container } = await renderPage();
 		expect(screen.getByRole('heading', { level: 1, name: 'Team Stripes' })).toBeTruthy();
-		expect(ids(container)).toEqual(['mvp', 'games', 'teams']);
-		expect(container.querySelectorAll('.game-card')).toHaveLength(4);
+		expect(ids(container)).toEqual(['games', 'mvp', 'teams']);
+		expect(container.querySelectorAll('.game-row')).toHaveLength(4);
 	});
 
 	it('shows the skeleton until the first load settles', async () => {
@@ -447,7 +449,7 @@ describe('All-Star page season selector', () => {
 		});
 		const { container } = await renderSeason('?season=2005');
 		expect(container.querySelector('.sections.mobile')).not.toBeNull();
-		expect(container.querySelector('.all-star-games.mobile .cards')).not.toBeNull();
+		expect(container.querySelector('.all-star-games.mobile .game-rows')).not.toBeNull();
 	});
 
 	it('lists every season of the calendar and navigates with goto', async () => {

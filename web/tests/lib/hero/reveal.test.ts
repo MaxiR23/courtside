@@ -15,6 +15,11 @@
 // - registerInkRoles registers each role once as an inherited color, and does nothing without CSS.registerProperty
 // - paint on a layer with no parent plays nothing and destroys safely
 // - paint plays the shape on the layer and the ink on its parent, nothing under reduced motion or without animate, and destroy cancels both
+// - originPoint gives the origin center in px (the box center without one)
+// - starFrames grows a turning polygon from the origin until its farthest point reaches the reach; fewer than 2 frames or an unparsable shape gives none
+// - starReveal reads the star tokens, needs the geometry, and names the settle token
+// - settleParams fades opacity in from the settle offset, linear, backwards fill; a settle layer plays opacity only
+// - a single or main layer holds [data-paint-clear] elements see-through for the preset's time and cancels them on destroy; an edge or settle layer, reduced motion and a box with none play nothing on them
 //
 // What is covered:
 // - Happy path, reduced motion, missing animation support
@@ -33,9 +38,13 @@ import {
 	inkStyle,
 	INK_ROLES,
 	originAt,
+	originPoint,
 	paint,
 	paintParams,
-	registerInkRoles
+	registerInkRoles,
+	settleParams,
+	starFrames,
+	starReveal
 } from '../../../src/lib/hero/reveal';
 
 const tokens: Record<string, string> = {
@@ -46,7 +55,15 @@ const tokens: Record<string, string> = {
 	'--paint-curtain-lead': '140ms',
 	'--paint-curtain-ease': 'linear',
 	'--paint-curtain-from': 'polygon(1)',
-	'--paint-curtain-to': 'polygon(2)'
+	'--paint-curtain-to': 'polygon(2)',
+	'--paint-star-duration': '1360ms',
+	'--paint-star-ease': 'linear',
+	'--paint-star-shape': 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
+	'--paint-star-from': '0',
+	'--paint-star-turn-from': '-20deg',
+	'--paint-star-turn-to': '16deg',
+	'--paint-star-frames': '13',
+	'--paint-star-settle': '0.75'
 };
 for (const r of INK_ROLES) {
 	if (r.from) tokens[r.from] = `from(${r.from})`;
@@ -343,5 +360,190 @@ describe('paint', () => {
 		paint(layer, { preset: circleReveal, ink: 'light' }).destroy();
 		expect(cancelLayer).toHaveBeenCalledTimes(1);
 		expect(cancelBox).toHaveBeenCalledTimes(1);
+	});
+});
+
+const SQUARE = 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)';
+
+function points(clipPath: unknown): number[][] {
+	return [...String(clipPath).matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => [
+		Number(m[1]),
+		Number(m[2])
+	]);
+}
+
+describe('originPoint', () => {
+	it("gives the origin's center relative to the box, and the box center without one", () => {
+		expect(originPoint(rect(100, 10, 800, 400), rect(300, 60, 100, 100))).toEqual({
+			x: 250,
+			y: 100
+		});
+		expect(originPoint(rect(100, 10, 800, 400), null)).toEqual({ x: 400, y: 200 });
+	});
+});
+
+describe('starFrames', () => {
+	const geo = { x: 100, y: 50, reach: 80 };
+
+	it('returns the asked frames', () => {
+		expect(starFrames(SQUARE, geo, 0, -20, 16, 13)).toHaveLength(13);
+	});
+
+	it('starts with every point on the origin', () => {
+		const first = starFrames(SQUARE, geo, 0, -20, 16, 13)[0];
+		expect(points(first.clipPath)).toEqual([
+			[100, 50],
+			[100, 50],
+			[100, 50],
+			[100, 50]
+		]);
+	});
+
+	it('ends with the farthest point at the reach, turned to the end angle', () => {
+		const last = starFrames(SQUARE, geo, 0, -20, 16, 13)[12];
+		const list = points(last.clipPath);
+		for (const [x, y] of list) expect(Math.hypot(x - 100, y - 50)).toBeCloseTo(80, 1);
+		// the top point (0, -0.5) turned 16deg clockwise
+		const angle = Math.atan2(list[0][0] - 100, -(list[0][1] - 50));
+		expect((angle * 180) / Math.PI).toBeCloseTo(16, 0);
+	});
+
+	it('turns half way in the middle frame', () => {
+		const mid = starFrames(SQUARE, geo, 0, -20, 16, 13)[6];
+		const [x, y] = points(mid.clipPath)[0];
+		const angle = Math.atan2(x - 100, -(y - 50));
+		expect((angle * 180) / Math.PI).toBeCloseTo(-2, 0);
+	});
+
+	it('starts from the given scale', () => {
+		const first = starFrames(SQUARE, geo, 0.5, 0, 0, 2)[0];
+		expect(points(first.clipPath)[0]).toEqual([100, 10]);
+	});
+
+	it('returns nothing for one frame or an unparsable shape', () => {
+		expect(starFrames(SQUARE, geo, 0, -20, 16, 1)).toEqual([]);
+		expect(starFrames('none', geo, 0, -20, 16, 13)).toEqual([]);
+	});
+});
+
+describe('starReveal', () => {
+	it('names the star tokens and the settle token', () => {
+		expect(starReveal.durationToken).toBe('--paint-star-duration');
+		expect(starReveal.easing).toBe('--paint-star-ease');
+		expect(starReveal.settleToken).toBe('--paint-star-settle');
+		expect(starReveal.leadToken).toBeUndefined();
+	});
+
+	it('reads the shape and turn tokens', () => {
+		const frames = starReveal.keyframes(read, '0px 0px', '0px', { x: 0, y: 0, reach: 10 });
+		expect(frames).toHaveLength(13);
+		expect(frames[0].clipPath).toBe('polygon(0px 0px, 0px 0px, 0px 0px, 0px 0px)');
+	});
+
+	it('gives no keyframes without geometry', () => {
+		expect(starReveal.keyframes(read, '0px 0px', '0px')).toEqual([]);
+	});
+});
+
+describe('settleParams', () => {
+	it('is transparent until the settle offset, then opaque, over the preset time', () => {
+		const params = settleParams(starReveal);
+		expect(params.keyframes(read)).toEqual([
+			{ opacity: 0 },
+			{ opacity: 0, offset: 0.75 },
+			{ opacity: 1 }
+		]);
+		expect(params.durationToken).toBe('--paint-star-duration');
+		expect(params.easing).toBe('linear');
+		expect(params.fill).toBe('backwards');
+	});
+});
+
+describe('paint with the star', () => {
+	it('passes the geometry to a single layer: the first frame sits on the origin', () => {
+		reducedMotion(false);
+		const { layer } = setup(true);
+		paint(layer, { preset: starReveal, ink: 'dark' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[0]).toHaveLength(13);
+		expect(points(call[0][0].clipPath)[0]).toEqual([250, 100]);
+		expect(call[1].duration).toBe(1360);
+	});
+
+	it('plays only opacity on a settle layer, with no ink on the box', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(true);
+		paint(layer, { preset: starReveal, ink: 'dark', layer: 'settle' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[0]).toEqual([{ opacity: 0 }, { opacity: 0, offset: 0.75 }, { opacity: 1 }]);
+		expect(box.animate).not.toHaveBeenCalled();
+	});
+});
+
+describe('paint with data-paint-clear', () => {
+	function withClear() {
+		const parts = setup(false);
+		const bar = document.createElement('div');
+		bar.setAttribute('data-paint-clear', '');
+		const cancelBar = vi.fn();
+		Object.assign(bar, { animate: vi.fn(() => ({ cancel: cancelBar })) });
+		parts.box.append(bar);
+		return { ...parts, bar, cancelBar };
+	}
+
+	it('holds the element see-through for the preset time and cancels it on destroy', () => {
+		reducedMotion(false);
+		const { layer, bar, cancelBar } = withClear();
+		const handle = paint(layer, { preset: starReveal, ink: 'dark' });
+		const call = (bar.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[0][0]).toEqual({ backgroundColor: 'transparent', backdropFilter: 'none' });
+		expect(call[0][1]).toEqual({ backgroundColor: 'transparent', backdropFilter: 'none' });
+		expect(call[1].duration).toBe(1360);
+		expect(call[1].fill).toBe('backwards');
+		handle.destroy();
+		expect(cancelBar).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for the lead on a main layer', () => {
+		reducedMotion(false);
+		const { layer, bar } = withClear();
+		paint(layer, { preset: curtainReveal, ink: 'dark', layer: 'main' });
+		const call = (bar.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[1].delay).toBe(140);
+	});
+
+	it('leaves it alone on an edge or a settle layer', () => {
+		reducedMotion(false);
+		const { layer, bar } = withClear();
+		paint(layer, { preset: curtainReveal, ink: 'dark', layer: 'edge' });
+		paint(layer, { preset: starReveal, ink: 'dark', layer: 'settle' });
+		expect(bar.animate).not.toHaveBeenCalled();
+	});
+
+	it('plays nothing under reduced motion', () => {
+		reducedMotion(true);
+		const { layer, bar } = withClear();
+		paint(layer, { preset: starReveal, ink: 'dark' });
+		expect(bar.animate).not.toHaveBeenCalled();
+	});
+
+	it('plays what it played before on a box with none', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(false);
+		paint(layer, { preset: circleReveal, ink: 'dark' });
+		expect((layer.animate as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
+		expect((box.animate as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
 	});
 });

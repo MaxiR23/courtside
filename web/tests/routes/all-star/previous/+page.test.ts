@@ -130,10 +130,10 @@ describe('Previous edition page', () => {
 		expect(screen.getAllByText('All-Star 2026').length).toBeGreaterThan(0);
 		expect(screen.getByRole('heading', { level: 1, name: 'Team Dunes' })).toBeTruthy();
 		expect(screen.getByText('Champions of the day')).toBeTruthy();
-		expect(ids(container)).toEqual(['mvp', 'games', 'teams']);
+		expect(ids(container)).toEqual(['games', 'mvp', 'teams']);
 		expect(screen.queryByText('Last time')).toBeNull();
-		expect(container.querySelectorAll('.game-card')).toHaveLength(2);
-		expect(container.querySelector('.game-card[aria-pressed=true]')?.textContent).toContain(
+		expect(container.querySelectorAll('.game-row')).toHaveLength(2);
+		expect(container.querySelector('.game-row[aria-pressed=true]')?.textContent).toContain(
 			'Championship'
 		);
 	});

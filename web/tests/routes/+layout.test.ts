@@ -69,7 +69,7 @@ describe('root layout', () => {
 		].filter((l) => l.href.startsWith('https://fonts.googleapis.com/'));
 		expect(links).toHaveLength(1);
 		expect(new URL(links[0].href).searchParams.getAll('family')).toEqual([
-			'Barlow:wght@400;500',
+			'Barlow:wght@400;500;600',
 			'Barlow Condensed:wght@400;500;600;700'
 		]);
 	});

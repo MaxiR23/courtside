@@ -13,10 +13,12 @@
 		padding?: string; // a token reference for the padding; default --tag-padding
 		borderColor?: string; // a token reference that replaces the variant's border color
 		color?: string; // a token reference that replaces the variant's text color
+		weight?: string; // a token reference for the font weight; default inherited
 		heading?: boolean; // heading font at semibold (the past season tag)
 		truncate?: boolean; // one line with an ellipsis, at most the container width
 		wrap?: 'nowrap' | 'normal'; // white-space; default inherited
 		borderless?: boolean; // no border (the All-Star MVP plate's solid tag)
+		fill?: string; // a token reference that replaces the solid variant's fill and border
 	};
 
 	let {
@@ -29,10 +31,12 @@
 		padding,
 		borderColor,
 		color,
+		weight,
 		heading = false,
 		truncate = false,
 		wrap,
-		borderless = false
+		borderless = false,
+		fill
 	}: Props = $props();
 </script>
 
@@ -44,11 +48,14 @@
 		class:nowrap={wrap === 'nowrap'}
 		class:normal={wrap === 'normal'}
 		class:borderless
+		class:filled={fill != null}
 		style:--tag-size={size}
 		style:--tag-tracking={tracking}
 		style:--tag-inset={padding}
 		style:--tag-border={borderColor}
 		style:--tag-color={color}
+		style:--tag-weight={weight}
+		style:--tag-fill={fill}
 		>{#if children}{@render children()}{:else}{text}{/if}</span
 	>
 {/snippet}
@@ -63,6 +70,7 @@
 		border-radius: var(--radius);
 		font-size: var(--tag-size, inherit);
 		letter-spacing: var(--tag-tracking, inherit);
+		font-weight: var(--tag-weight, inherit);
 		color: var(--tag-color, inherit);
 	}
 
@@ -75,6 +83,12 @@
 		background: var(--color-accent);
 		border-color: var(--color-accent);
 		color: var(--color-bg);
+	}
+
+	.solid.filled {
+		background: var(--tag-fill);
+		border-color: var(--tag-fill);
+		color: var(--tag-color, var(--color-bg));
 	}
 
 	.muted {

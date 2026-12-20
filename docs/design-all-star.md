@@ -73,14 +73,16 @@ The hero, drawn by `PageHeader`. On desktop the season selector is on the first 
 
 ### Hero, after
 
+Painted (ADR 0092): the header is `--allstar-pearl` (`#d3d5d6`) with the dark ink, revealed once by a turning star from the center of the MVP plate (a ten-point star, -20deg to 16deg, 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, its points ending at the header's farthest corner, a solid pearl layer fading in over the last quarter; none under reduced motion). The tags, kicker, title, score, stat rules, buttons and nav take the dark ink; no divider line under it. On desktop the nav row sits at `--allstar-header-nav-top` (the Cup's 9px) and the first line at `--allstar-header-first-line-offset` (27px). The tag is semibold at `--caption-size` with `--allstar-tag-padding-painted`. `before` and `live` are not painted. The Hero stats are three cells, each with its own 1px dark top rule and no bottom rule. The buttons keep their content width. The values below are the unpainted ones where not restated.
+
 - Left column:
   - An outline tag "All-Star {year}" (Barlow Condensed 600, 14px, .1em, accent border, accent-light text) and a meta line (12px, uppercase, muted): date · venue.
   - Kicker "Champions of the day" (12px, .18em, accent light).
   - H1: the champion's name, `--allstar-hero-title-size`, line-height `--allstar-hero-title-leading` (.82), uppercase.
   - The Championship score, 600, `clamp(34px, 4.4vw, 56px)`, accent light.
-  - Hero stats: four cells between dividers, value 600 `clamp(26px, 3.4vw, 44px)`, tabular. Cells: Games · Teams · Championship (accent) · Attendance. The values count up over 1400ms ease-out cubic (`--playoffs-count-duration`); a timeout forces the final values after 1600ms (`--playoffs-count-timeout`). The Championship cell shows the score and does not count.
+  - Hero stats: three cells, value 600 `clamp(26px, 3.4vw, 44px)`, tabular. Cells: Games · Teams · Championship (the score, in ink when painted). The values count up over 1400ms ease-out cubic (`--playoffs-count-duration`); a timeout forces the final values after 1600ms (`--playoffs-count-timeout`). The Championship cell shows the score and does not count.
   - Buttons: primary "Every game" (44px, accent fill, ground text), secondary "All-Star MVP" (1px `rgba(235, 232, 227, .25)` border). "Every game" scrolls to `#games`; "All-Star MVP" scrolls to `#mvp`.
-- Right column: the plate, max 520px, aspect `--playoffs-plate-ratio` (26 / 30), 1px divider, 14px accent-light corner marks.
+- Right column: the plate, `--allstar-plate-width-painted` (435px), aspect `--playoffs-plate-ratio` (26 / 30), the pearl plate tone `--allstar-pearl-plate`, no corner marks, no glow. The jersey number as a watermark at the top right in the dark ink at 8% (`--allstar-watermark-ink-painted`). A soft scrim in the plate tone (`--allstar-plate-scrim-painted`) behind the name keeps it readable over a real photo. Labels and name in the dark ink, the "MVP" tag dark with a light label. (The paragraph below describes the earlier dark plate.)
   - The MVP headshot in a box 82% of the plate height (`--allstar-plate-cover-height`), the photo covering it anchored at the bottom center (only the shoulder tips cropped at the sides), over `radial-gradient(ellipse at 50% 100%, rgba(116, 157, 196, .3), transparent 70%)`. A gradient from `--color-bg` to transparent over the bottom 34% of the plate (`--allstar-plate-scrim`, `--allstar-plate-scrim-height`) keeps the name readable. Behind it the jersey number as a watermark in `rgba(235, 232, 227, .06)`; the initials as the fallback when there is no photo.
   - Top labels: "All-Star MVP" and "{pts} PTS · {n} games".
   - Bottom: the MVP's name, 600 `clamp(36px, 4.4vw, 56px)` (`--allstar-mvp-name-size`), and a solid "MVP" tag.
@@ -113,7 +115,7 @@ Before state only, and only when the previous edition is in the feed.
 
 ## MVP
 
-After state only. `#mvp`.
+After state only, after Games. `#mvp`.
 
 - Left card with corner marks, min-height `--allstar-mvp-min-height` (380px), columns `1fr 1.15fr`:
   - The photo column: the photo or the initials fallback, with the jersey number as a watermark.
@@ -125,6 +127,7 @@ After state only. `#mvp`.
 
 Live and after states. `#games`.
 
+- After (the Championship played): the rows list replaces the cards, directly under the header and before MVP. The title "Games" alone (no kicker, no format line), `SectionHead` size `games`, `clamp(45px, 4.4vw, 56px)`. One row per game: the round label (11px label type, " · OT" added, the Championship in accent light, the others muted); on desktop a label column (`--allstar-games-label-column`), the winner's name and score in ink, a dim dash, the loser's score and name at 50% (`--allstar-games-loser-opacity`); on mobile the label, then the winner row and the loser row, name left and score right. A 1px divider under each row. The rows select as the cards do, with the cards' selected look (`--allstar-selected-bar`, `--allstar-selected-ring`), and the detail stays below. `live` keeps the cards below.
 - Header: a kicker and the h2 drawn by `SectionHead` (size `detail`), `clamp(28px, 3.4vw, 40px)`, and the format line on the right (13px, muted).
 - Game cards, in one 1px frame, grid `repeat(auto-fit, minmax(min(100%, 230px), 1fr))` with left dividers. A card shows:
   - The round tag: "Championship" solid accent with ground text, the other rounds outlined muted.
@@ -206,6 +209,7 @@ Same size, letter spacing and truncation as the other stage tags: 11px, .16em, u
 | Before, nothing scheduled | The hero shows the three rows "To be confirmed", the outlined year or the dashed circles with "—", the Last time section when the previous edition exists. No games section, no teams section |
 | Before, date and venue but no games | The Date and Venue rows show their values, Format stays "To be confirmed", no games section |
 | A day with 2, 3 or 4 teams | The Teams grid has one card per team; the game cards list the games the feed sends; no fixed slot count |
+| A final with no winner in the Games rows | Both sides show in ink, in the feed's order |
 | Championship without teams | The card shows "To be determined" in each team row; the placements of the other teams do not mention the Championship |
 | Championship not yet played | No champion, no runner-up; teams show "So far today" or "Yet to play" |
 | Live game | The status text, the clock and the period as the games feed sends them; the one-period format changes only the format line |
@@ -238,7 +242,8 @@ Same size, letter spacing and truncation as the other stage tags: 11px, .16em, u
 | Live clock | Re-rendered every second from the feed clock |
 | Live dots | 7px, 1.4s pulse (opacity 1 to .35, scale 1 to .7); static under reduced motion |
 | "Every game", "Follow the games", "Box score and highlights →" | Smooth scroll to `#games` with a 24px offset (64px on mobile) |
-| "All-Star MVP" and the mobile MVP thumb | Scroll to `#mvp` |
+| "All-Star MVP" and the mobile MVP plate | Scroll to `#mvp` |
+| Painted header reveal (after) | A turning star from the MVP plate, 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, once on mount; the ink moves over the same time; the mobile sticky bar is pearl at 92% with the blur at rest and see-through while the star plays; none under reduced motion |
 | Box tabs | Switch the team; the active tab has a 2px accent bottom bar |
 | Photos | Background image over an initials layer |
 | Focus | `:focus-visible` 2px accent outline (`--focus-ring-width`, `--focus-ring-offset`) |
@@ -248,7 +253,7 @@ Same size, letter spacing and truncation as the other stage tags: 11px, .16em, u
 Under 680px (the 390px design):
 
 - Side padding 18px, section gap 56px. The sticky 56px header with blur and the one-row nav with the menu button.
-- Hero after: the h1 `clamp(58px, 17vw, 84px)`, a 116x156 MVP thumb with corner marks at the right edge of the title row (the title at the left), the photo covering it anchored top center (the head whole, the shoulders cropped at the sides), and a solid "MVP" tag at the bottom left linking to `#mvp`, the score at 44px, the stats 2x2, the buttons 48px in two columns.
+- Hero after (painted): the h1 `clamp(58px, 21.7vw, 96px)`, the score at 44px, then the full MVP plate (pearl, the name at 56px, the dark "MVP" tag) linking to `#mvp`, the three stats in one row, the buttons 48px at their content width.
 - Hero live: the framed live scoreboard (score 56px, clock 22px); tapping it selects the live game and scrolls to `#games`.
 - Hero before: the h1, the outlined year `clamp(96px, 30vw, 140px)`, the three "To be confirmed" rows, the button.
 - MVP: the photo 250px tall on top, the info below; the Championship card is one tappable block.
@@ -265,6 +270,21 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 
 | Token (suggested) | Value | Use |
 |---|---|---|
+| `--allstar-pearl`, `--allstar-pearl-plate` | `#d3d5d6`, `#c1c4c6` | The painted header ground and the MVP plate tone (ADR 0092) |
+| `--allstar-header-nav-top`, `--allstar-header-first-line-offset` | `var(--cup-header-nav-top)` (9px), 27px | The painted header's nav row top and first line on desktop |
+| `--allstar-header-nav-top-mobile`, `--allstar-header-first-line-offset-mobile` | 5px, 14px | The same on mobile |
+| `--allstar-tag-to-kicker-painted`, `--allstar-kicker-to-title-painted`, `--allstar-stat-gap-painted`, `--allstar-plate-label-top-painted` | 31px, 11px, 0px, 18px | The painted header's vertical rhythm: tag line to kicker, kicker to title, stat label to value, the plate labels' top |
+| `--allstar-hero-stat-size-painted-mobile`, `--allstar-button-label-size-painted-mobile`, `--allstar-button-pad-painted-mobile` | 34px, 14px, 26px | The painted mobile stat values and button labels |
+| `--allstar-tag-padding-painted` | 4px 8px | The painted tag's padding |
+| `--allstar-title-to-score-painted-mobile`, `--allstar-score-to-plate-painted-mobile`, `--allstar-plate-to-stats-painted-mobile`, `--allstar-stats-to-buttons-painted-mobile` | -4px, 25px, 33px, 20px | The painted mobile rhythm: title to score, score to plate, plate to stat rules, stats to buttons |
+| `--allstar-games-row-inset` | 12px | How far a Games row's hover and selected layer extends past the row's text edges (at most the mobile side padding) |
+| Weights (existing tokens) | semibold | The painted tag text (`StatusTag` `weight` prop, which leaves other callers unchanged) and the painted button labels; Barlow 600 is in the font request, no synthesized bold |
+| Weights (existing tokens) | bold | Painted title, score, stat values, MVP name and watermark; Games row names and scores. The meta line after the tag is drawn as a muted `Kicker` when painted |
+| `--allstar-hero-*-painted`, `--allstar-plate-*-painted`, `--allstar-mvp-name-size-painted`, `--allstar-button-gap-painted`, `--allstar-watermark-ink-painted` | see `tokens.css` | The painted hero and plate geometry and tones |
+| `--allstar-header-bg-painted`, `--allstar-plate-scrim-painted` | pearl at 92%, plate tone to transparent | The mobile sticky bar and the name scrim |
+| `--paint-star-*` | 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, the shape, -20deg to 16deg, 13 frames, settle 0.75 | The star reveal |
+| `--allstar-selected-bar`, `--allstar-selected-ring` | the cards' selected shadows | Selected card and row |
+| `--allstar-games-*` | see `tokens.css` | The after Games rows list (title size, label column, name size, row padding, loser opacity, dash) |
 | `--allstar-hero-title-size` | `clamp(72px, 11vw, 176px)` | Hero h1 |
 | `--allstar-hero-title-size-mobile` | `clamp(58px, 17vw, 84px)` | Mobile hero h1 |
 | `--allstar-hero-title-leading` | .82 | Hero h1 line height |
@@ -347,7 +367,6 @@ Mapped to existing tokens: the ground is `--color-bg`; ink, muted and accent are
 | `allstar_stat_games` | Games | Partidos |
 | `allstar_stat_teams` | Teams | Equipos |
 | `allstar_stat_championship` | Championship | Campeonato |
-| `allstar_stat_attendance` | Attendance | Asistencia |
 | `allstar_stat_games_today` | Games today | Partidos hoy |
 | `allstar_stat_final` | Final | Finalizados |
 | `allstar_stat_live` | Live now | En vivo |

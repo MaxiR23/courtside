@@ -16,6 +16,7 @@
 // - Sets the side padding, gaps, flex values and sticky nav values as custom properties, and none unless given
 // - With an ink (ADR 0089) the band divider reads the rule role and the after rows are positioned above the paint; without one the header is not inked
 // - With an ink (ADR 0089) the header holds every ink role of inkStyle and the nav row is inked; without it no ink role and the nav is not inked
+// - Marks the raised nav bar data-paint-clear only with a sticky nav and an ink
 // - Raises the nav bar only with a sticky nav, and clips the sides only with clip
 // - Sets the nav top, the first-line offset, the side gap and the content width in its rules
 //
@@ -367,6 +368,28 @@ describe('PageHeader options', () => {
 	});
 });
 
+describe('PageHeader paint clear', () => {
+	const sticky = {
+		height: 'var(--allstar-header-height)',
+		background: 'var(--allstar-header-bg)'
+	};
+
+	it('marks the raised nav bar with a sticky nav and an ink', () => {
+		const bar = draw({ stickyNav: sticky, ink: 'dark' }).container.querySelector('.nav-bar');
+		expect(bar?.hasAttribute('data-paint-clear')).toBe(true);
+	});
+
+	it('does not mark it with a sticky nav and no ink', () => {
+		const bar = draw({ stickyNav: sticky }).container.querySelector('.nav-bar');
+		expect(bar?.hasAttribute('data-paint-clear')).toBe(false);
+	});
+
+	it('does not mark it with an ink and no sticky nav', () => {
+		const bar = draw({ ink: 'dark' }).container.querySelector('.nav-bar');
+		expect(bar?.hasAttribute('data-paint-clear')).toBe(false);
+	});
+});
+
 describe('PageHeader rules', () => {
 	it('puts the nav row at the hero top', () => {
 		expect(ruleOf('.nav-inner').get('padding-top')).toBe(
@@ -379,7 +402,7 @@ describe('PageHeader rules', () => {
 			'var(--page-header-first-line-offset, var(--header-first-line-offset))'
 		);
 		expect(ruleOf('.mobile .main-inner').get('padding-top')).toBe(
-			'var(--header-first-line-offset-mobile)'
+			'var(--page-header-first-line-offset, var(--header-first-line-offset-mobile))'
 		);
 	});
 

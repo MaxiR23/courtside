@@ -110,6 +110,7 @@
 							{layout}
 							{teamHref}
 							{playerHref}
+							rows={view.header.state === 'after'}
 						/>
 					{:else if id === 'teams'}
 						<SectionHead title={m.allstar_teams_title()} />

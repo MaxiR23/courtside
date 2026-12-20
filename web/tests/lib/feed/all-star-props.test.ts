@@ -10,6 +10,7 @@
 // - The default game is the feed's defaultGameId, in after, live and live between games
 // - The live plate is the default game: live with the leading row in ink and the other muted, or the tip-off
 //   plate; Next comes from isNext and is absent without it
+// - The row line of a card: the round label with OT, winner first, the feed's order without a winner, an empty or OT-only label
 // - Statuses: Final, Final · OT, live with the status text and clock as sent, "—", and the tip-off
 // - A past edition's detail: no scheduled card, the "Highlights not available" placeholder and live false for a game that is not final; a current edition is unchanged
 // - The selected game's detail: placeholders (final, live, scheduled), the venue strip with "—", Top 5 in
@@ -71,14 +72,14 @@ describe('sections', () => {
 
 	it('has the games and the teams while live, and the MVP, games and teams after', () => {
 		expect(current(live()).sections).toEqual(['games', 'teams']);
-		expect(current(after()).sections).toEqual(['mvp', 'games', 'teams']);
+		expect(current(after()).sections).toEqual(['games', 'mvp', 'teams']);
 	});
 
 	it('keeps the MVP section with the scoreline alone when the MVP is missing', () => {
 		const feed = after();
 		feed.mvp = null;
 		const view = current(feed);
-		expect(view.sections).toEqual(['mvp', 'games', 'teams']);
+		expect(view.sections).toEqual(['games', 'mvp', 'teams']);
 		expect(view.mvp).toBeNull();
 		expect(view.scoreline).not.toBeNull();
 	});
@@ -191,8 +192,7 @@ describe('hero, after', () => {
 		expect(header.stats).toEqual([
 			{ key: 'games', label: 'Games', value: '4', accent: false, countTo: 4 },
 			{ key: 'teams', label: 'Teams', value: '3', accent: false, countTo: 3 },
-			{ key: 'championship', label: 'Championship', value: '25–23', accent: true, countTo: null },
-			{ key: 'attendance', label: 'Attendance', value: '18,500', accent: false, countTo: 18500 }
+			{ key: 'championship', label: 'Championship', value: '25–23', accent: true, countTo: null }
 		]);
 		expect(header.buttons.map((b) => [b.key, b.label, b.primary])).toEqual([
 			['games', 'Every game', true],
@@ -224,7 +224,7 @@ describe('hero, after', () => {
 		expect(current(feed).header.buttons.map((b) => b.key)).toEqual(['games']);
 	});
 
-	it('shows "—" for the score and the attendance when the Championship has none', () => {
+	it('shows "—" for the score when the Championship has none', () => {
 		const feed = after();
 		const final = game(feed, 'g4');
 		final.attendance = null;
@@ -234,8 +234,8 @@ describe('hero, after', () => {
 		const header = current(feed).header;
 		expect(header.title).toBe('All-Star');
 		expect(header.score).toBeNull();
+		expect(header.stats).toHaveLength(3);
 		expect(header.stats[2].value).toBe('—');
-		expect(header.stats[3].value).toBe('—');
 		expect(header.plate.kind).toBe('year');
 	});
 });
@@ -399,6 +399,37 @@ describe('game cards and statuses', () => {
 			{ team: null, name: 'To be determined', score: '—', winner: false, loser: false },
 			{ team: null, name: 'To be determined', score: '—', winner: false, loser: false }
 		]);
+	});
+
+	it('has the row line: the round label with OT, the rows winner first', () => {
+		const cards = current(after()).games;
+		expect(cards[0].line.label).toBe('Round Robin');
+		expect(cards[0].line.rows.map((r) => r.name)).toEqual(['Team Stripes', 'Team Waves']);
+		expect(cards[1].line.label).toBe('Round Robin · OT');
+		expect(cards[1].line.rows.map((r) => [r.name, r.winner])).toEqual([
+			['Team Stripes', true],
+			['Team Peaks', false]
+		]);
+		expect(cards[3].line.label).toBe('Championship');
+		// the card rows keep the feed's order
+		expect(cards[1].rows.map((r) => r.name)).toEqual(['Team Peaks', 'Team Stripes']);
+	});
+
+	it('keeps the feed order in the row line of a game with no winner', () => {
+		const feed = after();
+		game(feed, 'g2').winner = null;
+		const card = current(feed).games[1];
+		expect(card.line.rows.map((r) => r.name)).toEqual(card.rows.map((r) => r.name));
+		expect(card.line.rows.map((r) => r.loser)).toEqual([false, false]);
+	});
+
+	it('has an empty row label for a game with no round label, and OT alone on overtime', () => {
+		const feed = after();
+		game(feed, 'g1').roundLabel = null;
+		game(feed, 'g2').roundLabel = null;
+		const cards = current(feed).games;
+		expect(cards[0].line.label).toBe('');
+		expect(cards[1].line.label).toBe('OT');
 	});
 
 	it('shows no round tag for a game with no round label', () => {
@@ -777,11 +808,11 @@ describe('the previous view', () => {
 		expect(view.header.tag).toBe('All-Star 2026');
 		expect(view.header.title).toBe('Team Dunes');
 		expect(view.header.score).toBe('22–20');
-		expect(view.sections).toEqual(['mvp', 'games', 'teams']);
+		expect(view.sections).toEqual(['games', 'mvp', 'teams']);
 		expect(view.lastTime).toBeNull();
 		expect(view.mvp?.name).toBe('Gus Imagined');
 		expect(view.defaultGame).toBe('p2');
-		expect(view.header.stats.map((s) => s.value)).toEqual(['2', '2', '22–20', '17,250']);
+		expect(view.header.stats.map((s) => s.value)).toEqual(['2', '2', '22–20']);
 	});
 
 	it('reads the counts and default game of previousEdition', () => {

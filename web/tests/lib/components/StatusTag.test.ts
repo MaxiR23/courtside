@@ -143,10 +143,33 @@ describe('StatusTag text variant ink colors', () => {
 		expect(tag.style.getPropertyValue('--tag-color')).toBe('var(--ink-accent-light)');
 	});
 
+	it('passes a weight to its tag', () => {
+		render(StatusTag, { props: { text: 'Now', weight: 'var(--font-weight-semibold)' } });
+		expect(screen.getByText('Now').style.getPropertyValue('--tag-weight')).toBe(
+			'var(--font-weight-semibold)'
+		);
+	});
+
+	it('passes a size and a padding to its tag', () => {
+		render(StatusTag, {
+			props: {
+				text: 'Now',
+				size: 'var(--caption-size)',
+				padding: 'var(--allstar-tag-padding-painted)'
+			}
+		});
+		const tag = screen.getByText('Now');
+		expect(tag.style.getPropertyValue('--tag-size')).toBe('var(--caption-size)');
+		expect(tag.style.getPropertyValue('--tag-inset')).toBe('var(--allstar-tag-padding-painted)');
+	});
+
 	it('keeps the look without them', () => {
 		render(StatusTag, { props: { text: 'Now' } });
 		const tag = screen.getByText('Now');
 		expect(tag.style.getPropertyValue('--tag-border')).toBe('');
 		expect(tag.style.getPropertyValue('--tag-color')).toBe('');
+		expect(tag.style.getPropertyValue('--tag-weight')).toBe('');
+		expect(tag.style.getPropertyValue('--tag-size')).toBe('');
+		expect(tag.style.getPropertyValue('--tag-inset')).toBe('');
 	});
 });

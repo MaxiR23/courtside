@@ -72,7 +72,7 @@
 
 	.game-card.selected {
 		background: var(--allstar-card-selected);
-		box-shadow: inset 0 calc(-1 * var(--allstar-card-bar)) 0 var(--color-accent-light);
+		box-shadow: var(--allstar-selected-bar);
 	}
 
 	.game-card.mobile {
@@ -81,7 +81,7 @@
 	}
 
 	.game-card.mobile.selected {
-		box-shadow: inset 0 0 0 var(--hairline) var(--color-accent-light);
+		box-shadow: var(--allstar-selected-ring);
 	}
 
 	.top {

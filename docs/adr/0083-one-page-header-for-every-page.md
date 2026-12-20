@@ -1,6 +1,6 @@
 # 0083. One page header for every page
 
-- Status: Superseded by 0088 for the grid background only, and by 0090 for the painted Cup header's nav row and first line only, and by 0091 for the painted Finals champion hero's nav row and first line only
+- Status: Superseded by 0088 for the grid background only, and by 0090 for the painted Cup header's nav row and first line only, and by 0091 for the painted Finals champion hero's nav row and first line only, and by 0092 for the painted All-Star header's nav row and first line only
 - Date: 2026-10-29
 
 ## Context

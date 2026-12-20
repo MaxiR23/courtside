@@ -74,7 +74,14 @@ describe('header first-line offset', () => {
 		expect(
 			sets(css, '.main-inner', 'padding-top', `var(--page-header-first-line-offset, var(${TOKEN}))`)
 		).toBe(true);
-		expect(sets(css, '.mobile .main-inner', 'padding-top', `var(${MOBILE_TOKEN})`)).toBe(true);
+		expect(
+			sets(
+				css,
+				'.mobile .main-inner',
+				'padding-top',
+				`var(--page-header-first-line-offset, var(${MOBILE_TOKEN}))`
+			)
+		).toBe(true);
 	});
 
 	it('keeps the home copy centered: no first-line offset', () => {

@@ -6,6 +6,7 @@
 // - Draws an aria-hidden layer filled with the color
 // - Plays the reveal on the layer and the ink on its parent once on mount, with the same duration
 // - With an edge and a lead preset, draws the edge layer first and plays three animations (edge shape, paint shape and ink, the last two after the lead); one layer without an edge or a lead
+// - With a settle preset (the star), draws the paint layer then the settle layer and plays three animations (shape, ink, settle); a preset with no settle token draws no settle layer
 // - Does not play again when its props change
 // - Draws the layer with no animation under reduced motion and without animation support
 //
@@ -19,7 +20,7 @@ import { render } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PaintReveal from '../../../src/lib/components/PaintReveal.svelte';
-import { circleReveal, curtainReveal } from '../../../src/lib/hero/reveal';
+import { circleReveal, curtainReveal, starReveal } from '../../../src/lib/hero/reveal';
 
 const proto = HTMLElement.prototype as { animate?: unknown };
 
@@ -86,6 +87,58 @@ describe('PaintReveal with an edge', () => {
 
 	it('draws one layer for a preset with no lead', () => {
 		const { container } = render(PaintReveal, { props: { ...props, edge: '#c4ced4' } });
+		expect(container.querySelectorAll('.paint')).toHaveLength(1);
+	});
+});
+
+describe('PaintReveal with a settle layer', () => {
+	beforeEach(() => {
+		const root = document.documentElement.style;
+		root.setProperty('--paint-star-duration', '1360ms');
+		root.setProperty('--paint-star-ease', 'linear');
+		root.setProperty('--paint-star-shape', 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)');
+		root.setProperty('--paint-star-from', '0');
+		root.setProperty('--paint-star-turn-from', '-20deg');
+		root.setProperty('--paint-star-turn-to', '16deg');
+		root.setProperty('--paint-star-frames', '13');
+		root.setProperty('--paint-star-settle', '0.75');
+	});
+
+	const star = { ...props, preset: starReveal };
+
+	it('draws the star layer then the settle layer, both aria-hidden with the color', () => {
+		const { container } = render(PaintReveal, { props: star });
+		const layers = container.querySelectorAll<HTMLElement>('.paint');
+		expect(layers).toHaveLength(2);
+		for (const layer of layers) {
+			expect(layer.getAttribute('aria-hidden')).toBe('true');
+			expect(layer.style.backgroundColor).toBe('rgb(0, 119, 192)');
+		}
+	});
+
+	it('plays the shape, the ink and the settle once on mount', async () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const { rerender } = render(PaintReveal, { props: star });
+		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
+		expect(calls).toHaveLength(3);
+		expect(calls.map((c) => c[1].duration)).toEqual([1360, 1360, 1360]);
+		await rerender({ ...star, color: '#fdb927' });
+		expect(animate).toHaveBeenCalledTimes(3);
+	});
+
+	it('draws both layers and plays nothing under reduced motion', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const { container } = render(PaintReveal, { props: star });
+		expect(animate).not.toHaveBeenCalled();
+		expect(container.querySelectorAll('.paint')).toHaveLength(2);
+	});
+
+	it('draws no settle layer for the circle', () => {
+		const { container } = render(PaintReveal, { props });
 		expect(container.querySelectorAll('.paint')).toHaveLength(1);
 	});
 });

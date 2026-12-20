@@ -2,6 +2,7 @@
 	import type { ResolvedPathname } from '$app/types';
 	import AllStarBoxScore from '#lib/components/AllStarBoxScore.svelte';
 	import AllStarGameCard from '#lib/components/AllStarGameCard.svelte';
+	import AllStarGameRow from '#lib/components/AllStarGameRow.svelte';
 	import AllStarTeamStats from '#lib/components/AllStarTeamStats.svelte';
 	import AllStarTop5 from '#lib/components/AllStarTop5.svelte';
 	import BlueprintFrame from '#lib/components/BlueprintFrame.svelte';
@@ -26,9 +27,19 @@
 		layout: RowLayout;
 		teamHref: (code: string) => ResolvedPathname;
 		playerHref: (id: string) => ResolvedPathname;
+		rows?: boolean; // the after look: the rows list under the title alone, with no kicker, format line or frame
 	};
 
-	let { view, kicker, selection, tick, layout, teamHref, playerHref }: Props = $props();
+	let {
+		view,
+		kicker,
+		selection,
+		tick,
+		layout,
+		teamHref,
+		playerHref,
+		rows = false
+	}: Props = $props();
 
 	const selected = $derived(selection.current(view));
 	const detail = $derived(selected === null ? undefined : view.details[selected]);
@@ -71,26 +82,42 @@
 {/snippet}
 
 <div class="all-star-games" class:mobile={layout === 'mobile'}>
-	<div class="head">
-		<SectionHead
-			{kicker}
-			title={m.allstar_games_title()}
-			meta={view.formatLine}
-			kickerGap="var(--day-strip-gap)"
-		/>
-	</div>
-	<BlueprintFrame marks="allstar">
-		<div class="cards" role="group" aria-label={m.allstar_select_game()}>
-			{#each view.games as card (card.id)}
-				<AllStarGameCard
-					{card}
-					selected={card.id === selected}
-					{layout}
-					onSelect={(id) => selection.select(id)}
-				/>
-			{/each}
+	{#if rows}
+		<div class="top">
+			<SectionHead title={m.allstar_games_title()} size="games" />
+			<div class="game-rows" role="group" aria-label={m.allstar_select_game()}>
+				{#each view.games as card (card.id)}
+					<AllStarGameRow
+						{card}
+						selected={card.id === selected}
+						{layout}
+						onSelect={(id) => selection.select(id)}
+					/>
+				{/each}
+			</div>
 		</div>
-	</BlueprintFrame>
+	{:else}
+		<div class="head">
+			<SectionHead
+				{kicker}
+				title={m.allstar_games_title()}
+				meta={view.formatLine}
+				kickerGap="var(--day-strip-gap)"
+			/>
+		</div>
+		<BlueprintFrame marks="allstar">
+			<div class="cards" role="group" aria-label={m.allstar_select_game()}>
+				{#each view.games as card (card.id)}
+					<AllStarGameCard
+						{card}
+						selected={card.id === selected}
+						{layout}
+						onSelect={(id) => selection.select(id)}
+					/>
+				{/each}
+			</div>
+		</BlueprintFrame>
+	{/if}
 	{#if detail}
 		{#if detail.scheduled}
 			<BlueprintFrame marks="allstar">
@@ -193,6 +220,22 @@
 	}
 
 	.head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--allstar-games-head-gap);
+		padding-top: var(--allstar-games-top);
+	}
+
+	.mobile .top {
+		padding-top: var(--allstar-games-top-mobile);
+	}
+
+	.game-rows {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 	}

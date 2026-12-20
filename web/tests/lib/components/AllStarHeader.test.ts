@@ -7,6 +7,8 @@
 // - The before rows with their values and with "To be confirmed"
 // - The nav row marks All-Star current; the nav bar is raised with the All-Star background on both layouts
 // - The buttons scroll to #games, #mvp and #last-time
+// - After is painted (ADR 0092): the pearl star layers, the dark ink, the inked nav and tag, no divider, the lifted nav row on desktop only, the plate as the origin, once per entry and none under reduced motion; before and live draw none of it
+// - The after stats are three cells; a large count groups while it counts
 // - The stats count up from zero and show the final values when the timeout ends; the Championship cell is not counted
 // - Under reduced motion the final values show at once
 // - The Season tag of a past season whose feed is unavailable, none while loading or without a tag
@@ -27,17 +29,19 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LiveTick } from '../../../src/lib/all-star/live-tick.svelte';
+import type { AllStarHeaderView } from '../../../src/lib/all-star/types';
 import AllStarHeader from '../../../src/lib/components/AllStarHeader.svelte';
 import { viewOf } from '../all-star/views';
 
 const show = (
 	name: 'before' | 'live' | 'after' | null,
 	layout: 'desktop' | 'mobile' = 'desktop',
-	loading = false
+	loading = false,
+	header: AllStarHeaderView | null = name === null ? null : viewOf(name).header
 ) =>
 	render(AllStarHeader, {
 		props: {
-			header: name === null ? null : viewOf(name).header,
+			header,
 			loading,
 			allGamesHref: '/' as ResolvedPathname,
 			standingsHref: '/standings' as ResolvedPathname,
@@ -78,7 +82,7 @@ describe('AllStarHeader, after', () => {
 		expect(container.querySelector('.score')?.textContent).toBe('25–23');
 	});
 
-	it('shows the four stats with the Championship in accent', () => {
+	it('shows the three stats with the Championship in accent', () => {
 		const { container } = show('after');
 		const stats = [...container.querySelectorAll('.stat')].map((s) => [
 			s.querySelector('dt')?.textContent,
@@ -87,39 +91,52 @@ describe('AllStarHeader, after', () => {
 		expect(stats).toEqual([
 			['Games', false],
 			['Teams', false],
-			['Championship', true],
-			['Attendance', false]
+			['Championship', true]
 		]);
+		const mobile = [...show('after', 'mobile').container.querySelectorAll('.stat')];
+		expect(mobile).toHaveLength(3);
 	});
 
 	it('counts the stats up from zero, shows the final values after the timeout, and never counts the score', async () => {
 		const { container } = show('after');
 		await vi.advanceTimersByTimeAsync(0);
 		const values = () => [...container.querySelectorAll('.stat dd')].map((d) => d.textContent);
-		expect(values()).toEqual(['0', '0', '25–23', '0']);
+		expect(values()).toEqual(['0', '0', '25–23']);
 		await vi.advanceTimersByTimeAsync(1600);
-		expect(values()).toEqual(['4', '3', '25–23', '18,500']);
+		expect(values()).toEqual(['4', '3', '25–23']);
 	});
 
-	it('counts the attendance as one grouped integer, never as separate digit runs', async () => {
-		const { container } = show('after');
+	// A header whose first cell is a large count, to keep the grouped count-up covered.
+	const grouped = (): AllStarHeaderView => {
+		const header = viewOf('after').header;
+		return {
+			...header,
+			stats: [
+				{ key: 'big', label: 'Big', value: '18,500', accent: false, countTo: 18500 },
+				...header.stats.slice(1)
+			]
+		};
+	};
+
+	it('counts a large number as one grouped integer, never as separate digit runs', async () => {
+		const { container } = show('after', 'desktop', false, grouped());
 		await vi.advanceTimersByTimeAsync(700);
-		const text = container.querySelectorAll('.stat dd')[3].textContent ?? '';
+		const text = container.querySelectorAll('.stat dd')[0].textContent ?? '';
 		expect(text).toMatch(/^\d{1,3}(,\d{3})*$/);
 		const n = Number(text.replaceAll(',', ''));
 		expect(n).toBeGreaterThan(0);
 		expect(n).toBeLessThan(18500);
 		await vi.advanceTimersByTimeAsync(1600);
-		expect(container.querySelectorAll('.stat dd')[3].textContent).toBe('18,500');
+		expect(container.querySelectorAll('.stat dd')[0].textContent).toBe('18,500');
 	});
 
-	it('groups the attendance with the locale separator while it counts', async () => {
+	it('groups a large number with the locale separator while it counts', async () => {
 		const { overwriteGetLocale } = await import('../../../src/lib/paraglide/runtime.js');
 		overwriteGetLocale(() => 'es');
 		try {
-			const { container } = show('after');
+			const { container } = show('after', 'desktop', false, grouped());
 			await vi.advanceTimersByTimeAsync(700);
-			const text = container.querySelectorAll('.stat dd')[3].textContent ?? '';
+			const text = container.querySelectorAll('.stat dd')[0].textContent ?? '';
 			expect(text).toMatch(/^\d{1,3}(\.\d{3})*$/);
 			expect(Number(text.replaceAll('.', ''))).toBeLessThan(18500);
 		} finally {
@@ -134,20 +151,91 @@ describe('AllStarHeader, after', () => {
 		expect([...container.querySelectorAll('.stat dd')].map((d) => d.textContent)).toEqual([
 			'4',
 			'3',
-			'25–23',
-			'18,500'
+			'25–23'
 		]);
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
-	it('draws the MVP plate on desktop and the MVP thumb beside the title on mobile', () => {
+	it('draws the MVP plate in the side column on desktop and after the score on mobile', () => {
 		expect(show('after').container.querySelector('.plate-column .plate.mvp')).not.toBeNull();
 		const mobile = show('after', 'mobile').container;
-		expect(mobile.querySelector('.headline a.mvp-thumb')?.getAttribute('href')).toBe('#mvp');
+		expect(mobile.querySelector('.plate-line a.mvp-link')?.getAttribute('href')).toBe('#mvp');
 		expect(mobile.querySelector('.plate-column')).toBeNull();
-		const headline = mobile.querySelector('.headline');
-		expect(headline?.lastElementChild?.classList.contains('thumb')).toBe(true);
-		expect(headline?.firstElementChild?.tagName).toBe('H1');
+		expect(mobile.querySelector('.headline .plate-wrap')).toBeNull();
+		const score = mobile.querySelector('.copy > .score');
+		const line = mobile.querySelector('.copy > .plate-line');
+		expect(score!.nextElementSibling).toBe(line);
+	});
+
+	it('is painted: the star layers, the dark ink, the inked nav and tag, no divider', () => {
+		const { container } = show('after');
+		const header = container.querySelector<HTMLElement>('header')!;
+		expect(header.classList.contains('inked')).toBe(true);
+		expect(header.classList.contains('divider')).toBe(false);
+		expect(header.style.getPropertyValue('--ink-text')).toBe('var(--paint-ink-dark)');
+		const layers = header.querySelectorAll<HTMLElement>(':scope > .paint');
+		expect(layers).toHaveLength(2);
+		for (const layer of layers) {
+			expect(layer.getAttribute('aria-hidden')).toBe('true');
+			expect(layer.style.backgroundColor).toBe('var(--allstar-pearl)');
+		}
+		expect(container.querySelector('nav.nav-row.inked')).not.toBeNull();
+		expect(
+			container.querySelector<HTMLElement>('.tag-line .tag')?.style.getPropertyValue('--tag-color')
+		).toBe('var(--ink-accent-light)');
+		expect(
+			container.querySelector<HTMLElement>('.tag-line .tag')?.style.getPropertyValue('--tag-weight')
+		).toBe('var(--font-weight-semibold)');
+		const tag = container.querySelector<HTMLElement>('.tag-line .tag');
+		expect(tag?.style.getPropertyValue('--tag-size')).toBe('var(--caption-size)');
+		expect(tag?.style.getPropertyValue('--tag-inset')).toBe('var(--allstar-tag-padding-painted)');
+		expect(container.querySelector('.copy.inked')).not.toBeNull();
+		expect(container.querySelector('.plate-wrap')?.hasAttribute('data-paint-origin')).toBe(true);
+	});
+
+	it('lifts the nav row and the first line, with their own mobile values', () => {
+		const desktop = show('after').container.querySelector<HTMLElement>('header')!;
+		expect(desktop.style.getPropertyValue('--page-header-nav-top')).toBe(
+			'var(--allstar-header-nav-top)'
+		);
+		expect(desktop.style.getPropertyValue('--page-header-first-line-offset')).toBe(
+			'var(--allstar-header-first-line-offset)'
+		);
+		const mobile = show('after', 'mobile').container.querySelector<HTMLElement>('header')!;
+		expect(mobile.style.getPropertyValue('--page-header-nav-top')).toBe(
+			'var(--allstar-header-nav-top-mobile)'
+		);
+		expect(mobile.style.getPropertyValue('--page-header-first-line-offset')).toBe(
+			'var(--allstar-header-first-line-offset-mobile)'
+		);
+	});
+
+	it('plays the star once on mount and not again when the header changes', async () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		(HTMLElement.prototype as { animate?: unknown }).animate = animate;
+		try {
+			const view = viewOf('after').header;
+			const { rerender } = show('after');
+			const played = animate.mock.calls.length;
+			expect(played).toBeGreaterThan(0);
+			await rerender({ header: { ...view, title: 'Team Waves' } });
+			expect(animate.mock.calls.length).toBe(played);
+		} finally {
+			delete (HTMLElement.prototype as { animate?: unknown }).animate;
+		}
+	});
+
+	it('draws the layers and plays nothing under reduced motion', () => {
+		motion(true);
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		(HTMLElement.prototype as { animate?: unknown }).animate = animate;
+		try {
+			const { container } = show('after');
+			expect(container.querySelectorAll('header > .paint')).toHaveLength(2);
+			expect(animate).not.toHaveBeenCalled();
+		} finally {
+			delete (HTMLElement.prototype as { animate?: unknown }).animate;
+		}
 	});
 
 	it('scrolls to the games and to the MVP from the buttons', async () => {
@@ -188,7 +276,9 @@ describe('AllStarHeader, after', () => {
 describe('AllStarHeader, live', () => {
 	it('shows the live kicker, All-Star as the title, no score and the live stats', () => {
 		const { container } = show('live');
-		expect(screen.getByText('Live now', { selector: '.copy > .kicker' })).toBeTruthy();
+		expect(
+			screen.getByText('Live now', { selector: '.copy > .kicker > .kicker-text' })
+		).toBeTruthy();
 		expect(screen.getByRole('heading', { level: 1, name: 'All-Star' })).toBeTruthy();
 		expect(container.querySelector('.score')).toBeNull();
 		expect([...container.querySelectorAll('.stat dt')].map((d) => d.textContent)).toEqual([
@@ -239,15 +329,32 @@ describe('AllStarHeader, nav and states', () => {
 		expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy();
 	});
 
-	it('raises the nav bar on both layouts and gives it the All-Star background', () => {
+	it('raises the nav bar on both layouts: pearl and see-through while the star plays after, dark before and live', () => {
 		for (const layout of ['desktop', 'mobile'] as const) {
-			const { container, unmount } = show('after', layout);
-			expect(container.querySelector('.nav-bar.raised')).not.toBeNull();
-			expect(
-				container
-					.querySelector<HTMLElement>('header')
-					?.style.getPropertyValue('--page-header-nav-bg')
-			).toBe('var(--allstar-header-bg)');
+			for (const name of ['before', 'live', 'after'] as const) {
+				const { container, unmount } = show(name, layout);
+				const bar = container.querySelector('.nav-bar.raised');
+				expect(bar, `${name} ${layout}`).not.toBeNull();
+				expect(
+					container
+						.querySelector<HTMLElement>('header')
+						?.style.getPropertyValue('--page-header-nav-bg')
+				).toBe(name === 'after' ? 'var(--allstar-header-bg-painted)' : 'var(--allstar-header-bg)');
+				expect(bar?.hasAttribute('data-paint-clear')).toBe(name === 'after');
+				unmount();
+			}
+		}
+	});
+
+	it('draws no paint, no ink and keeps the divider before and live', () => {
+		for (const name of ['before', 'live'] as const) {
+			const { container, unmount } = show(name);
+			const header = container.querySelector('header')!;
+			expect(header.querySelector(':scope > .paint')).toBeNull();
+			expect(header.classList.contains('inked')).toBe(false);
+			expect(header.classList.contains('divider')).toBe(true);
+			expect(container.querySelector('.plate-wrap[data-paint-origin]')).toBeNull();
+			expect(header.style.getPropertyValue('--page-header-nav-top')).toBe('');
 			unmount();
 		}
 	});

@@ -3,11 +3,13 @@
 	import AllStarPlate from '#lib/components/AllStarPlate.svelte';
 	import Kicker from '#lib/components/Kicker.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PaintReveal from '#lib/components/PaintReveal.svelte';
 	import SeasonTag from '#lib/components/SeasonTag.svelte';
 	import StatusTag from '#lib/components/StatusTag.svelte';
 	import type { LiveTick } from '#lib/all-star/live-tick.svelte.ts';
 	import type { AllStarHeaderView, StatCellView } from '#lib/all-star/types.ts';
 	import { parseMs, play } from '#lib/hero/motion.ts';
+	import { INK_TAG, starReveal, type Ink } from '#lib/hero/reveal.ts';
 	import { formatNumber } from '#lib/format/locale.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { CountUp } from '#lib/count/count-up.svelte.ts';
@@ -42,6 +44,28 @@
 
 	const mobile = $derived(layout === 'mobile');
 
+	// The pearl paint and its dark ink (ADR 0092): constants of the page, no team color is used.
+	const PEARL = 'var(--allstar-pearl)';
+	const INK: Ink = 'dark';
+	const painted = $derived(header?.state === 'after');
+	// A painted header moves the nav row and the first line up (ADR 0092).
+	// The painted mobile header has its own nav row top and first line (ADR 0092).
+	const navTop = $derived(
+		painted
+			? mobile
+				? 'var(--allstar-header-nav-top-mobile)'
+				: 'var(--allstar-header-nav-top)'
+			: undefined
+	);
+	const firstLineOffset = $derived(
+		painted
+			? mobile
+				? 'var(--allstar-header-first-line-offset-mobile)'
+				: 'var(--allstar-header-first-line-offset)'
+			: undefined
+	);
+	const tagInk = $derived(painted ? INK_TAG : {});
+
 	// The tokens live on :root. The server has no window.
 	const style = typeof window === 'undefined' ? null : getComputedStyle(document.documentElement);
 	const reduced =
@@ -70,28 +94,37 @@
 </script>
 
 {#snippet plate(view: AllStarHeaderView)}
-	<AllStarPlate plate={view.plate} {layout} {tick} {onLive} />
+	<AllStarPlate plate={view.plate} {layout} {tick} {onLive} inked={painted} />
 {/snippet}
 
 {#snippet firstLine()}
 	{#if header}
-		<div class="copy">
+		<div class="copy" class:inked={painted} class:mobile>
 			<div class="tag-line">
-				<StatusTag text={header.tag} accent />
-				{#if header.seasonTag}<SeasonTag text={header.seasonTag} />{/if}
-				{#if header.meta}<span class="meta">{header.meta}</span>{/if}
+				<StatusTag
+					text={header.tag}
+					accent
+					{...tagInk}
+					weight={painted ? 'var(--font-weight-semibold)' : undefined}
+					size={painted ? 'var(--caption-size)' : undefined}
+					padding={painted ? 'var(--allstar-tag-padding-painted)' : undefined}
+				/>
+				{#if header.seasonTag}<SeasonTag text={header.seasonTag} {...tagInk} />{/if}
+				{#if header.meta}{#if painted}<Kicker tone="muted" contents
+							><span class="meta">{header.meta}</span></Kicker
+						>{:else}<span class="meta">{header.meta}</span>{/if}{/if}
 			</div>
-			<Kicker text={header.kicker} />
+			<Kicker contents><span class="kicker-text">{header.kicker}</span></Kicker>
 			<div class="headline">
 				<h1 class:mobile>{header.title}</h1>
-				{#if mobile && header.plate.kind === 'mvp'}{@render plate(header)}{/if}
 			</div>
 			{#if header.score}<p class="score" class:mobile>{header.score}</p>{/if}
+			{#if mobile && painted}<div class="plate-line">{@render plate(header)}</div>{/if}
 			{#if header.stats.length > 0}
 				<dl class="stats" class:mobile>
 					{#each header.stats as stat (stat.key)}
 						<div class="stat" class:accent={stat.accent}>
-							<Kicker as="dt" tone="muted" text={stat.label} />
+							<Kicker as="dt" contents><span class="stat-label">{stat.label}</span></Kicker>
 							<dd>{statText(stat)}</dd>
 						</div>
 					{/each}
@@ -141,8 +174,12 @@
 
 {#snippet plateColumn()}
 	{#if header}
-		<div class="plate-column">{@render plate(header)}</div>
+		<div class="plate-column" class:painted>{@render plate(header)}</div>
 	{/if}
+{/snippet}
+
+{#snippet paintLayer()}
+	{#if painted}<PaintReveal color={PEARL} ink={INK} preset={starReveal} />{/if}
 {/snippet}
 
 <PageHeader
@@ -150,15 +187,25 @@
 	{layout}
 	{seasonSelect}
 	busy={loading && !header}
-	stickyNav={{ height: 'var(--allstar-header-height)', background: 'var(--allstar-header-bg)' }}
+	ink={painted ? INK : null}
+	backdrop={painted ? paintLayer : undefined}
+	divider={!painted}
+	{navTop}
+	{firstLineOffset}
+	stickyNav={{
+		height: 'var(--allstar-header-height)',
+		background: painted ? 'var(--allstar-header-bg-painted)' : 'var(--allstar-header-bg)'
+	}}
 	sidePadding={mobile ? 'var(--allstar-side-padding-mobile)' : undefined}
-	mainGap="var(--hero-gap)"
+	mainGap={painted ? 'var(--allstar-hero-gap-painted)' : 'var(--hero-gap)'}
 	leadFlex="1 1 var(--detail-column-min)"
-	sideFlex="1 1 var(--detail-column-min)"
-	columnsMin="calc(var(--detail-column-min) * 2)"
+	sideFlex={painted ? '0 1 var(--allstar-plate-width-painted)' : '1 1 var(--detail-column-min)'}
+	columnsMin={painted
+		? 'calc(var(--detail-column-min) + var(--allstar-plate-width-painted))'
+		: 'calc(var(--detail-column-min) * 2)'}
 	first={firstLine}
 	body={header ? undefined : bodyRows}
-	aside={header && !(mobile && header.plate.kind === 'mvp') ? plateColumn : undefined}
+	aside={header && !(mobile && painted) ? plateColumn : undefined}
 />
 
 <style>
@@ -187,6 +234,10 @@
 		align-items: flex-end;
 		justify-content: space-between;
 		gap: var(--game-list-gap);
+		width: 100%;
+	}
+
+	.plate-line {
 		width: 100%;
 	}
 
@@ -312,6 +363,10 @@
 		min-width: 0;
 	}
 
+	.plate-column.painted {
+		margin-block: var(--allstar-plate-top-painted) auto;
+	}
+
 	.bones {
 		display: flex;
 		flex-wrap: wrap;
@@ -324,5 +379,127 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--game-list-gap);
+	}
+
+	/* The painted header (ADR 0092): the texts take the ink roles of the pearl. */
+	.copy.inked:not(.mobile) {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		min-height: var(--allstar-hero-copy-min-painted);
+	}
+
+	.inked .tag-line {
+		margin-bottom: calc(var(--allstar-tag-to-kicker-painted) - var(--game-list-gap));
+	}
+
+	.inked .headline {
+		margin-top: calc(var(--allstar-kicker-to-title-painted) - var(--game-list-gap));
+	}
+
+	.inked .meta {
+		font-size: inherit;
+		color: var(--ink-muted);
+	}
+
+	.inked .kicker-text {
+		color: var(--ink-accent-light);
+	}
+
+	.inked h1 {
+		font-size: var(--allstar-hero-title-size-painted);
+		font-weight: var(--font-weight-bold);
+		line-height: var(--allstar-hero-title-leading-painted);
+		color: var(--ink-text);
+	}
+
+	.inked h1.mobile {
+		font-size: var(--allstar-hero-title-size-painted-mobile);
+	}
+
+	.inked .score {
+		font-weight: var(--font-weight-bold);
+		color: var(--ink-text);
+	}
+
+	.inked .score.mobile {
+		margin-top: calc(var(--allstar-title-to-score-painted-mobile) - var(--game-list-gap));
+	}
+
+	.inked .plate-line {
+		margin-block: calc(var(--allstar-score-to-plate-painted-mobile) - var(--game-list-gap))
+			calc(var(--allstar-plate-to-stats-painted-mobile) - var(--game-list-gap));
+	}
+
+	.inked .buttons.mobile {
+		margin-top: calc(var(--allstar-stats-to-buttons-painted-mobile) - var(--game-list-gap));
+	}
+
+	.inked .stats {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+		gap: var(--allstar-hero-stats-gap-painted);
+		padding: 0;
+		border: 0;
+	}
+
+	.copy.inked:not(.mobile) .stats {
+		margin-top: auto;
+	}
+
+	.inked .stats.mobile {
+		gap: var(--game-list-gap);
+	}
+
+	.inked .stat {
+		gap: var(--allstar-stat-gap-painted);
+		padding-top: var(--game-list-gap);
+		border-top: var(--hairline) solid var(--ink-text);
+	}
+
+	.stat-label {
+		color: var(--color-muted);
+	}
+
+	.inked .stat-label {
+		color: var(--ink-muted);
+	}
+
+	.inked .stat dd,
+	.inked .stat.accent dd {
+		font-weight: var(--font-weight-bold);
+		color: var(--ink-text);
+	}
+
+	.inked .stats.mobile dd {
+		font-size: var(--allstar-hero-stat-size-painted-mobile);
+	}
+
+	.inked .buttons {
+		gap: var(--allstar-button-gap-painted);
+	}
+
+	.inked .buttons.mobile {
+		display: flex;
+	}
+
+	.inked .button {
+		border-color: var(--ink-text);
+		font-weight: var(--font-weight-semibold);
+		color: var(--ink-text);
+	}
+
+	.inked .button.mobile {
+		padding-inline: var(--allstar-button-pad-painted-mobile);
+	}
+
+	.inked .button.mobile :global(.kicker) {
+		font-size: var(--allstar-button-label-size-painted-mobile);
+	}
+
+	.inked .button.primary {
+		background: var(--ink-text);
+		color: var(--paint-ink-light);
 	}
 </style>

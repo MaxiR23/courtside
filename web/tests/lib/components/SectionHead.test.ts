@@ -7,6 +7,7 @@
 // - Shows the meta only when given
 // - Adds the emphasis class to the meta on request
 // - Draws the detail size by default and the home size on request
+// - Draws the games size (the All-Star Games title) with its class only, reading its size token
 // - Puts the id on the h2
 // - Draws a kicker through Kicker above the title, and no wrapper without one
 // - Passes the title size, kicker size and kicker gap as custom properties
@@ -56,6 +57,21 @@ describe('SectionHead', () => {
 		detail.unmount();
 		const home = render(SectionHead, { props: { title: 'Roster', size: 'home' } });
 		expect(home.container.querySelector('h2')?.classList.contains('home')).toBe(true);
+	});
+
+	it('draws the games size with the games class only and its own size token', () => {
+		const { container } = render(SectionHead, { props: { title: 'Games', size: 'games' } });
+		const h2 = container.querySelector('h2');
+		expect(h2?.classList.contains('games')).toBe(true);
+		expect(h2?.classList.contains('home')).toBe(false);
+		expect(h2?.classList.contains('mvp')).toBe(false);
+		const source = readFileSync(
+			join(import.meta.dirname, '../../../src/lib/components/SectionHead.svelte'),
+			'utf8'
+		);
+		expect(source).toContain(
+			'.section-head h2.games {\n\t\tfont-size: var(--section-head-size, var(--allstar-games-title-size));'
+		);
 	});
 
 	it('puts the id on the h2', () => {

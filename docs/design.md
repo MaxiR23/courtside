@@ -27,7 +27,7 @@ A dark-mode, single-page site with two parts:
 |---|---|
 | `BlueprintFrame` | The framed box with corner registration marks, used across the site |
 | `Kicker` | The one small label: 11px, .16em, uppercase. Tones: `accent` (accent-light, the default), `muted`, and `inherit` (the surrounding color, for a label in a control or a state-colored cell). It renders as a span, or as a `dt`, an `h3` or a table's `thead` where one is needed; with `contents` it is a span or a div that draws no box and wraps an element that keeps its own layout. A wrapped element that sets its own font size must also set `letter-spacing: var(--label-letter-spacing)`, because otherwise it inherits the spacing computed at 11px. Info cells draw their label with it through `InfoCell` |
-| `SectionHead` | The one section title: the h2 in Barlow Condensed, uppercase, with an optional meta on the right (12px, muted, or emphasized). Sizes: `detail` (the default, `clamp(28px, 3.4vw, 40px)`, line-height 1, the detail pages), `home` (the Section h2 below, the home sections) and `mvp` (the Finals MVP title). An optional kicker above it is drawn by `Kicker`. A parent sets the title size, the kicker size and the gap between them with token references. Every section title at the home or detail size (and the Cup and playoffs bracket titles) is drawn by `SectionHead`; label-sized headings, such as ComingUp's (a `Kicker` inside an `h2`), and the sheet, overlay, calendar and MVP-name headings are not section titles and keep their own markup. |
+| `SectionHead` | The one section title: the h2 in Barlow Condensed, uppercase, with an optional meta on the right (12px, muted, or emphasized). Sizes: `detail` (the default, `clamp(28px, 3.4vw, 40px)`, line-height 1, the detail pages), `home` (the Section h2 below, the home sections) `mvp` (the Finals MVP title) and `games` (the All-Star Games title after, `clamp(45px, 4.4vw, 56px)`). An optional kicker above it is drawn by `Kicker`. A parent sets the title size, the kicker size and the gap between them with token references. Every section title at the home or detail size (and the Cup and playoffs bracket titles) is drawn by `SectionHead`; label-sized headings, such as ComingUp's (a `Kicker` inside an `h2`), and the sheet, overlay, calendar and MVP-name headings are not section titles and keep their own markup. |
 | `InfoCell` | The one info cell: a 1px divider top border, the label through `Kicker`, the value in Barlow Condensed and an optional 13px muted sub-line. Its value size (`detail`, `hero` or `record`), weight and tabular figures come from its props, and content such as the team color swatches can take the place of the value. `ProfileCells` lays a list of them out in a grid |
 | `PageContainer` | The one page container: the centered content width and the side padding of every page body and home section |
 | `PageMeta` | The one per-page head: title, description, canonical, Open Graph and Twitter card from `web/src/lib/meta/head.ts`, or `noindex` alone on `/preview`. It draws nothing visible |
@@ -82,7 +82,7 @@ The only color besides the neutrals is the steel accent. No team colors, except 
 ### Type
 
 - **Headings:** Barlow Condensed 600, with 400 and 600 loaded from Google Fonts. Usually uppercase.
-- **Body:** Barlow 400 and 500.
+- **Body:** Barlow 400 and 500, plus 600 for the painted All-Star tag and buttons.
 - **Small labels and kickers:** 11px, `letter-spacing: .16em`, uppercase, always drawn by `Kicker`.
 - Scores and stats use `font-variant-numeric: tabular-nums`.
 
@@ -114,7 +114,7 @@ The only color besides the neutrals is the steel accent. No team colors, except 
 - Side padding: `clamp(20px, 4vw, 48px)`.
 - Game list gap: 14px. Day strip gap: `clamp(4px, 1vw, 8px)`. Expanded panel section gap: 36px.
 - Header first line on mobile: `--header-first-line-offset-mobile` (0px). Under 680px every page header puts its first line (tag row, title row or status line, and its loading skeleton) this far below the nav row. It is the home hero's distance from the nav row to its status tag, measured at 390px. Rows below the first line keep their spacing. `PageHeader` applies it; the home hero has no first line.
-- Header first line on desktop: `--header-first-line-offset` (24px) between the nav row and the first line of every page header except the home hero, whose copy stays centered, and except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090).
+- Header first line on desktop: `--header-first-line-offset` (24px) between the nav row and the first line of every page header except the home hero, whose copy stays centered, and except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090), and a painted All-Star header (`--allstar-header-first-line-offset`, 27px on desktop, `--allstar-header-first-line-offset-mobile`, 14px on mobile; ADR 0092).
 
 ### Motion
 
@@ -128,8 +128,8 @@ Lucide at `stroke-width: 1.5`: `chevron-down` (expand), `play` (filled, highligh
 
 ## Page header
 
-- The nav row sits `--identity-hero-pad-top` below the top of the page (40px on desktop, 16px at 390px) on every page, except a painted Cup header on desktop (`--cup-header-nav-top`, 9px; ADR 0090), and spans the content width with the page's side padding.
-- The first line sits `--header-first-line-offset` (24px) below the nav row on desktop and `--header-first-line-offset-mobile` under 680px, except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090).
+- The nav row sits `--identity-hero-pad-top` below the top of the page (40px on desktop, 16px at 390px) on every page, except a painted Cup header on desktop (`--cup-header-nav-top`, 9px; ADR 0090), and a painted All-Star header (`--allstar-header-nav-top`, 9px on desktop, `--allstar-header-nav-top-mobile`, 5px on mobile; ADR 0092), and spans the content width with the page's side padding.
+- The first line sits `--header-first-line-offset` (24px) below the nav row on desktop and `--header-first-line-offset-mobile` under 680px, except a painted Cup header on desktop (`--cup-header-first-line-offset`, 31px; ADR 0090), and a painted All-Star header (`--allstar-header-first-line-offset`, 27px on desktop, `--allstar-header-first-line-offset-mobile`, 14px on mobile; ADR 0092).
 - On desktop the season selector sits on the first line, at the right edge of the content and top-aligned with it. A right column (the team record, the player photo, the Cup logo, the All-Star plate, the champion logo) starts `--past-select-height` plus `--game-list-gap` below the selector's top and never overlaps it. The selector stays on the first line at every desktop width: when the lead and right columns do not fit side by side the right column drops under the lead, and a page that wraps passes `columnsMin` (the sum of the column bases) so the selector leaves the column and the column loses the selector's offset. On mobile the selector is full width under the header.
 
 ## Shared components
@@ -331,7 +331,7 @@ The handoff ("Home — No games today") is a reference, not a spec. Where it dif
 | List entrance | When the list first scrolls into view, and on every day change, the cards stagger in: from opacity 0 and translateY(18px), 600ms each, 70ms apart |
 | Highlight card | Hover drops opacity to .92. Clicking replaces the thumbnail with the autoplaying player. Closing the card stops playback |
 | Spoiler-free mode | Optional setting. Final scores stay hidden and the card shows "Tap to reveal" until it is expanded |
-| Champion paint reveal | A circle from the champion logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once; the Finals champion hero uses the curtain of `docs/design-playoffs.md` |
+| Champion paint reveal | A circle from the champion logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once; the Finals champion hero uses the curtain of `docs/design-playoffs.md`; the All-Star header after uses the turning star of `docs/design-all-star.md` (1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, its points ending at the farthest corner, a solid layer fading in over the last quarter) |
 | Skeleton shimmer | Opacity 1 to .5 and back over 1.6s, ease-in-out, looping, while the first feed loads. Off under reduced motion |
 | Focus | `:focus-visible` gets a 2px accent outline with a 2px offset. Never the browser default |
 

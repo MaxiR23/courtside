@@ -16,11 +16,13 @@
 		layout: RowLayout;
 		tick: LiveTick;
 		onLive: (gameId: string) => void; // the live scoreboard of the mobile hero was tapped
+		inked?: boolean; // the pearl header (ADR 0092): the plate is the paint reveal's origin and takes its tone and the dark ink
 	};
 
 	type LivePlate = Extract<PlateView, { kind: 'live' }>;
+	type MvpPlate = Extract<PlateView, { kind: 'mvp' }>;
 
-	let { plate, layout, tick, onLive }: Props = $props();
+	let { plate, layout, tick, onLive, inked = false }: Props = $props();
 
 	// The live clock is re-read from the latest feed value every second; nothing counts down.
 	const clock = $derived.by(() => {
@@ -57,35 +59,34 @@
 	</span>
 {/snippet}
 
-<div class="plate-wrap" class:mobile class:thumb={mobile && plate.kind === 'mvp'}>
+{#snippet mvpPlate(view: MvpPlate)}
+	<div class="plate mvp">
+		{#if view.jersey}<span class="watermark" aria-hidden="true">{view.jersey}</span>{/if}
+		<span class="photo"
+			><PlayerAvatar name={view.name} photo={view.photo} size="allstar-plate-cover" /></span
+		>
+		<span class="scrim" aria-hidden="true"></span>
+		<Kicker contents><span class="label top-left">{m.allstar_mvp_label()}</span></Kicker>
+		<Kicker contents><span class="label top-right">{view.labels}</span></Kicker>
+		<span class="bottom">
+			<span class="plate-name">{view.name}</span>
+			<Tag
+				text={m.allstar_mvp_tag()}
+				variant="solid"
+				borderless
+				fill="var(--ink-text)"
+				color="var(--paint-ink-light)"
+			/>
+		</span>
+	</div>
+{/snippet}
+
+<div class="plate-wrap" class:mobile class:inked data-paint-origin={inked ? '' : undefined}>
 	{#if plate.kind === 'mvp'}
 		{#if mobile}
-			<a class="mvp-thumb" href="#mvp">
-				<BlueprintFrame marks="allstar">
-					<span class="thumb-body">
-						<PlayerAvatar name={plate.name} photo={plate.photo} size="allstar-plate" />
-						<span class="mvp-tag"
-							><Tag text={m.allstar_mvp_tag()} variant="solid" borderless /></span
-						>
-					</span>
-				</BlueprintFrame>
-			</a>
+			<a class="mvp-link" href="#mvp">{@render mvpPlate(plate)}</a>
 		{:else}
-			<BlueprintFrame marks="allstar">
-				<div class="plate mvp">
-					{#if plate.jersey}<span class="watermark" aria-hidden="true">{plate.jersey}</span>{/if}
-					<span class="photo"
-						><PlayerAvatar name={plate.name} photo={plate.photo} size="allstar-plate-cover" /></span
-					>
-					<span class="scrim" aria-hidden="true"></span>
-					<Kicker contents><span class="label top-left">{m.allstar_mvp_label()}</span></Kicker>
-					<Kicker contents><span class="label top-right">{plate.labels}</span></Kicker>
-					<span class="bottom">
-						<span class="plate-name">{plate.name}</span>
-						<Tag text={m.allstar_mvp_tag()} variant="solid" borderless />
-					</span>
-				</div>
-			</BlueprintFrame>
+			{@render mvpPlate(plate)}
 		{/if}
 	{:else if plate.kind === 'score'}
 		<BlueprintFrame marks="allstar">
@@ -142,11 +143,6 @@
 		max-width: none;
 	}
 
-	.plate-wrap.thumb {
-		flex: none;
-		width: auto;
-	}
-
 	.plate {
 		position: relative;
 		overflow: hidden;
@@ -155,21 +151,24 @@
 	}
 
 	.plate.mvp {
-		background:
-			radial-gradient(ellipse at 50% 100%, var(--allstar-plate-glow), transparent 70%),
-			var(--color-frame-fill);
+		background: var(--allstar-pearl-plate);
+		color: var(--ink-text);
 	}
 
 	.watermark {
 		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
+		top: var(--allstar-plate-watermark-top-painted);
+		right: var(--allstar-plate-watermark-right-painted);
 		font-family: var(--font-heading);
-		font-size: var(--hero-watermark-size);
-		color: var(--allstar-watermark-ink);
+		font-size: var(--allstar-plate-watermark-size-painted);
+		font-weight: var(--font-weight-bold);
+		color: var(--allstar-watermark-ink-painted);
 		line-height: 1;
 		pointer-events: none;
+	}
+
+	.mobile .watermark {
+		font-size: var(--allstar-plate-watermark-size-painted-mobile);
 	}
 
 	.photo {
@@ -194,24 +193,29 @@
 		pointer-events: none;
 	}
 
+	.inked .scrim {
+		background: var(--allstar-plate-scrim-painted);
+	}
+
 	.label {
 		position: absolute;
-		top: var(--game-list-gap);
+		top: var(--allstar-plate-label-top-painted);
+		color: var(--ink-text);
 	}
 
 	.top-left {
-		left: var(--game-list-gap);
+		left: var(--allstar-plate-inset-painted);
 	}
 
 	.top-right {
-		right: var(--game-list-gap);
+		right: var(--allstar-plate-inset-painted);
 	}
 
 	.bottom {
 		position: absolute;
-		right: var(--game-list-gap);
-		bottom: var(--game-list-gap);
-		left: var(--game-list-gap);
+		right: var(--allstar-plate-inset-painted);
+		bottom: var(--allstar-plate-inset-painted);
+		left: var(--allstar-plate-inset-painted);
 		display: flex;
 		align-items: flex-end;
 		justify-content: space-between;
@@ -220,42 +224,17 @@
 
 	.plate-name {
 		font-family: var(--font-heading);
-		font-size: var(--allstar-mvp-name-size);
+		font-size: var(--allstar-mvp-name-size-painted);
+		font-weight: var(--font-weight-bold);
 		line-height: var(--allstar-hero-title-leading);
 		text-transform: uppercase;
+		color: var(--ink-text);
 	}
 
-	.mvp-thumb {
+	.mvp-link {
 		display: block;
-		width: var(--allstar-mvp-thumb-width);
 		color: inherit;
 		text-decoration: none;
-	}
-
-	.thumb-body {
-		position: relative;
-		display: block;
-		height: var(--allstar-mvp-thumb-height);
-		overflow: hidden;
-		background: var(--color-frame-fill);
-	}
-
-	.thumb-body .mvp-tag {
-		position: absolute;
-		bottom: var(--day-strip-gap);
-		left: var(--day-strip-gap);
-		display: flex;
-	}
-
-	.thumb-body :global(.avatar) {
-		position: absolute;
-		bottom: 0;
-		height: 100%;
-	}
-
-	.thumb-body :global(.avatar img) {
-		object-fit: cover;
-		object-position: top center;
 	}
 
 	.plate.score {
@@ -430,5 +409,26 @@
 
 	.mobile .numeral {
 		font-size: var(--allstar-year-size-mobile);
+	}
+
+	.inked .plate.score {
+		background: var(--allstar-pearl-plate);
+	}
+
+	.inked .score-row,
+	.inked .score-value.winner {
+		color: var(--ink-text);
+	}
+
+	.inked .score-row.loser {
+		color: var(--ink-muted);
+	}
+
+	.inked .circle {
+		border-color: var(--ink-rule);
+	}
+
+	.inked .numeral {
+		-webkit-text-stroke-color: var(--ink-text);
 	}
 </style>

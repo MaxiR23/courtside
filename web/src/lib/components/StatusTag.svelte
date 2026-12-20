@@ -12,6 +12,9 @@
 				accent?: boolean;
 				borderColor?: string; // a token reference that replaces the accent border (the ink of a painted header)
 				color?: string; // a token reference that replaces the accent text color
+				weight?: string; // a token reference for the font weight
+				size?: string; // a token reference for the font size
+				padding?: string; // a token reference for the padding
 		  };
 
 	let props: Props = $props();
@@ -58,6 +61,9 @@
 		variant={props.accent ? 'accent' : 'outline'}
 		borderColor={props.borderColor}
 		color={props.color}
+		weight={props.weight}
+		size={props.size}
+		padding={props.padding}
 	/>
 {:else if 'status' in props}
 	<Tag text={labels[props.status]()} />
