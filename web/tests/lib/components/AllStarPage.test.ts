@@ -6,6 +6,7 @@
 // - Ready per state: the section ids in order, and the footer
 // - Loading: the header skeleton and the bones strip
 // - Unavailable: the nav row, the title and the unavailable row
+// - After draws the games as rows and live as cards
 // - The MVP box link selects the Championship and scrolls to #games
 // - Tapping the live scoreboard on mobile selects the live game and scrolls to #games
 // - The live tick runs only in the live state
@@ -66,7 +67,7 @@ describe('AllStarPage', () => {
 		for (const [name, expected] of [
 			['before', ['last-time']],
 			['live', ['games', 'teams']],
-			['after', ['mvp', 'games', 'teams']]
+			['after', ['games', 'mvp', 'teams']]
 		] as const) {
 			const { container, unmount } = show(ready(name));
 			expect(ids(container)).toEqual(expected);
@@ -119,8 +120,8 @@ describe('AllStarPage', () => {
 		});
 		const { container } = show(ready('after'));
 		const cards = () =>
-			[...container.querySelectorAll('.game-card')].map((c) => c.getAttribute('aria-pressed'));
-		await fireEvent.click(container.querySelectorAll('.game-card')[0]);
+			[...container.querySelectorAll('.game-row')].map((c) => c.getAttribute('aria-pressed'));
+		await fireEvent.click(container.querySelectorAll('.game-row')[0]);
 		expect(cards()).toEqual(['true', 'false', 'false', 'false']);
 		await fireEvent.click(screen.getByRole('button', { name: 'Box score and highlights →' }));
 		expect(cards()).toEqual(['false', 'false', 'false', 'true']);
@@ -161,8 +162,20 @@ describe('AllStarPage', () => {
 	it('uses the mobile classes on mobile', () => {
 		const { container } = show(ready('after'), 'mobile');
 		expect(container.querySelector('.sections')?.classList.contains('mobile')).toBe(true);
-		expect(container.querySelector('.sections .all-star-games.mobile .cards')).not.toBeNull();
+		expect(container.querySelector('.sections .all-star-games.mobile .game-rows')).not.toBeNull();
 		expect(container.querySelector('.nav-bar.raised')).not.toBeNull();
+	});
+});
+
+describe('AllStarPage games look', () => {
+	it('draws the rows after and the cards live', () => {
+		const after = show(ready('after')).container;
+		expect(after.querySelectorAll('.game-row').length).toBeGreaterThan(0);
+		expect(after.querySelector('.game-card')).toBeNull();
+		after.ownerDocument.body.innerHTML = '';
+		const live = show(ready('live')).container;
+		expect(live.querySelectorAll('.game-card').length).toBeGreaterThan(0);
+		expect(live.querySelector('.game-row')).toBeNull();
 	});
 });
 

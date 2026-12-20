@@ -62,7 +62,7 @@ Reference pairs (away at home), used as the tests of the backend:
 
 ## Champion paint
 
-[ADR 0089](adr/0089-champion-paint.md). On the Cup header (and, next, the Finals champion hero and the All-Star header after the event) the header box is painted with the champion's primary color, nav row included, with a hard edge.
+[ADR 0089](adr/0089-champion-paint.md). On the Cup header and the Finals champion hero the header box is painted with the champion's primary color, nav row included, with a hard edge. The All-Star header after the event is painted with the fixed pearl `--allstar-pearl` and the dark ink, not a team color ([ADR 0092](adr/0092-all-star-pearl-paint.md)): All-Star teams have no colors, nothing is served, and it reveals with a turning star ending at the farthest corner.
 
 - **Ink rule**, computed by the backend: the WCAG relative luminance of the primary above 0.179 gives the `dark` ink, else `light`. Served as `CupFeed.championInk` and `Champion.ink`; `/web` computes no color.
 - **Inks**: light is `--color-ink` and dark is `--color-bg`; secondary texts at 84%, rules at 18%, the disc ring at 100%.

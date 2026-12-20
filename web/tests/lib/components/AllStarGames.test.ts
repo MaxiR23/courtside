@@ -15,6 +15,7 @@
 // - The edition video replaces the game's media, plays on a click, is kept across a game change and has a caption; without it the placeholder shows
 // - No game card holds a video, a thumbnail or a highlight label
 // - The kicker is drawn inside SectionHead, before the title and the format line
+// - Rows mode (after): the title alone in the games size, one selectable row per game with no card, no kicker, no format line and no frame around the list; the Championship row is pressed, a click selects another row and updates the detail, the detail and box score stay below
 //
 // What is covered:
 // - Each state the section shows, drawn from the recorded feeds with a real selection and tick
@@ -47,11 +48,12 @@ function show(
 	layout: 'desktop' | 'mobile' = 'desktop',
 	selection = new GameSelection(),
 	tick = new LiveTick(),
-	editionVideo: HighlightVideo | null = null
+	editionVideo: HighlightVideo | null = null,
+	rows = false
 ) {
 	const view = { ...viewOf(name), editionVideo };
 	const result = render(AllStarGames, {
-		props: { view, kicker: view.header.tag, selection, tick, layout, teamHref, playerHref }
+		props: { view, kicker: view.header.tag, selection, tick, layout, teamHref, playerHref, rows }
 	});
 	return { ...result, selection, tick, view };
 }
@@ -249,5 +251,48 @@ describe('AllStarGames edition video', () => {
 			expect(card.querySelector('iframe, video, img, button.thumb')).toBeNull();
 			expect(card.textContent?.toLowerCase()).not.toContain('highlight');
 		}
+	});
+});
+
+describe('AllStarGames rows', () => {
+	const pressedRows = (container: HTMLElement) =>
+		[...container.querySelectorAll('.game-row')].map((c) => c.getAttribute('aria-pressed'));
+
+	it.each(['desktop', 'mobile'] as const)(
+		'draws the title alone and one row per game, with no card and no frame on %s',
+		(layout) => {
+			const { container } = show('after', layout, new GameSelection(), new LiveTick(), null, true);
+			const heads = screen.getAllByRole('heading', { level: 2 });
+			expect(heads.map((h) => h.textContent?.trim())).toEqual(['Games']);
+			expect(heads[0].classList.contains('games')).toBe(true);
+			expect(container.querySelector('.titled')).toBeNull();
+			expect(container.querySelector('.top .meta')).toBeNull();
+			const list = container.querySelector('[role=group].game-rows');
+			expect(list?.querySelectorAll('.game-row')).toHaveLength(4);
+			expect(container.querySelector('.game-card')).toBeNull();
+			expect(list?.closest('.blueprint-frame')).toBeNull();
+		}
+	);
+
+	it('presses the Championship row by default and selects another on a click', async () => {
+		const { container } = show('after', 'desktop', new GameSelection(), new LiveTick(), null, true);
+		expect(pressedRows(container)).toEqual(['false', 'false', 'false', 'true']);
+		await fireEvent.click(container.querySelectorAll('.game-row')[1]);
+		expect(pressedRows(container)).toEqual(['false', 'true', 'false', 'false']);
+		expect(container.querySelector('.score-status')?.textContent).toBe('Final · OT');
+	});
+
+	it('keeps the detail and the box score below the rows', () => {
+		const { container } = show('after', 'desktop', new GameSelection(), new LiveTick(), null, true);
+		const list = container.querySelector('.game-rows')!;
+		const detail = container.querySelector('.detail')!;
+		expect(list.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(container.querySelector('.scoreboard')).not.toBeNull();
+	});
+
+	it('keeps the cards with the kicker and the format line without rows', () => {
+		const { container } = show('after');
+		expect(container.querySelector('.game-row')).toBeNull();
+		expect(container.querySelectorAll('.game-card')).toHaveLength(4);
 	});
 });

@@ -1,6 +1,6 @@
 # 0089. Champion paint on the seasonal headers
 
-- Status: Superseded by 0090 for the logo ring only, and by 0091 for the Finals champion hero's reveal shape only
+- Status: Superseded by 0090 for the logo ring only, and by 0091 for the Finals champion hero's reveal shape only, and by 0092 for the All-Star header's paint, ink and reveal shape only
 - Date: 2026-12-20
 
 ## Context

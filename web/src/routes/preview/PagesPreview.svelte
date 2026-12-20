@@ -1005,8 +1005,16 @@
 		round: { text: 'Championship', championship: true },
 		status: { kind: 'final' as const, text: 'Final' },
 		label: 'STR · WAV',
-		rows: [stripes, waves]
+		rows: [stripes, waves],
+		line: { label: 'Championship', rows: [stripes, waves] }
 	};
+	const asgRound = (id: string, label: string, overtime: boolean) => ({
+		...asgGame,
+		id,
+		round: { text: 'Round Robin', championship: false },
+		status: { kind: 'final' as const, text: overtime ? 'Final · OT' : 'Final' },
+		line: { label, rows: [stripes, waves] }
+	});
 	const asgDetail = {
 		id: 'asg-1',
 		scheduled: null,
@@ -1090,15 +1098,49 @@
 		defaultGame: 'asg-1',
 		teams: [asgTeam(owls, 'Team Stripes', false), asgTeam(summit, 'Team Waves', false)]
 	};
+	const afterStats = [
+		{ key: 'games', label: 'Games', value: '4', accent: false, countTo: 4 },
+		{ key: 'teams', label: 'Teams', value: '3', accent: false, countTo: 3 },
+		{ key: 'championship', label: 'Championship', value: '25–23', accent: true, countTo: null }
+	];
+	const allStarAfterScore: AllStarView = {
+		...allStarShared,
+		header: allStarHeader('after', {
+			kicker: 'Champions of the day',
+			title: 'Team Stripes',
+			score: '25–23',
+			stats: afterStats,
+			buttons: [{ key: 'games', label: 'Every game', primary: true }],
+			plate: { kind: 'score', rows: [stripes, waves] }
+		}),
+		sections: ['games', 'mvp', 'teams'],
+		scoreline: { gameId: 'asg-1', rows: [stripes, waves], overtime: false },
+		games: [asgGame],
+		details: { 'asg-1': asgDetail },
+		boxes: { 'asg-1': null },
+		defaultGame: 'asg-1',
+		teams: [asgTeam(owls, 'Team Stripes', true), asgTeam(summit, 'Team Waves', false)]
+	};
 	const allStarAfter: AllStarView = {
 		...allStarShared,
 		header: allStarHeader('after', {
-			kicker: 'All-Star recap',
+			kicker: 'Champions of the day',
 			title: 'Team Stripes',
 			score: '25–23',
-			plate: { kind: 'score', rows: [stripes, waves] }
+			stats: afterStats,
+			buttons: [
+				{ key: 'games', label: 'Every game', primary: true },
+				{ key: 'mvp', label: 'All-Star MVP', primary: false }
+			],
+			plate: {
+				kind: 'mvp',
+				name: 'Aaron Example',
+				photo: null,
+				jersey: '5',
+				labels: '27 PTS · 2 games'
+			}
 		}),
-		sections: ['mvp', 'games', 'teams'],
+		sections: ['games', 'mvp', 'teams'],
 		mvp: {
 			playerId: 'p1',
 			name: 'Aaron Example',
@@ -1117,9 +1159,19 @@
 			total: '27 PTS · across 1 game'
 		},
 		scoreline: { gameId: 'asg-1', rows: [stripes, waves], overtime: false },
-		games: [asgGame],
-		details: { 'asg-1': asgDetail },
-		boxes: { 'asg-1': null },
+		games: [
+			asgRound('asg-r1', 'Round Robin', false),
+			asgRound('asg-r2', 'Round Robin · OT', true),
+			asgRound('asg-r3', 'Round Robin', false),
+			asgGame
+		],
+		details: {
+			'asg-r1': { ...asgDetail, id: 'asg-r1' },
+			'asg-r2': { ...asgDetail, id: 'asg-r2' },
+			'asg-r3': { ...asgDetail, id: 'asg-r3' },
+			'asg-1': asgDetail
+		},
+		boxes: { 'asg-r1': null, 'asg-r2': null, 'asg-r3': null, 'asg-1': null },
 		defaultGame: 'asg-1',
 		teams: [asgTeam(owls, 'Team Stripes', true), asgTeam(summit, 'Team Waves', false)]
 	};
@@ -1202,6 +1254,10 @@
 		...both('all-star-after', 'All-Star, after: ', () => ({
 			kind: 'all-star',
 			state: ready(allStarAfter)
+		})),
+		...both('all-star-after-score', 'All-Star, after with no MVP: ', () => ({
+			kind: 'all-star',
+			state: ready(allStarAfterScore)
 		})),
 		...both('all-star-loading', 'All-Star: loading, ', () => ({
 			kind: 'all-star',

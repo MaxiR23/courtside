@@ -3,15 +3,14 @@
 // Tests for the AllStarPlate component.
 //
 // Tested:
-// - The MVP plate: headshot, watermark, labels, solid MVP tag; initials without a photo
+// - The MVP plate: pearl, no corner marks, headshot, watermark, labels, dark solid MVP tag; initials without a photo
+// - The plate is the paint origin and carries the inked class only when inked; inked score and year plates take the pearl tone; the live plate stays
 // - The score plate with the winner first
 // - The live plate: header, format line, two rows with the leader in ink, clock, status and Next
 // - The live clock is re-read from the feed on each tick
 // - The tip-off plate and the year plate, with "—" without a year
-// - Mobile: the MVP thumb photo covers the frame, anchored top center; the tag stays bottom left (source check)
-// - Desktop: the headshot sits in the cover box under a scrim, behind the name
-// - Mobile: the MVP thumb wrapper keeps the thumb's own width (source check)
-// - Mobile: the MVP thumb links to #mvp, and the live scoreboard is a button that calls onLive
+// - The headshot sits in the cover box under a scrim (pearl tone when inked), behind the name, on both layouts
+// - Mobile: the full MVP plate links to #mvp, and the live scoreboard is a button that calls onLive
 //
 // What is covered:
 // - Each plate kind on both layouts, drawn from the recorded feeds
@@ -49,14 +48,13 @@ const show = (
 ) => render(AllStarPlate, { props: { plate, layout, tick, onLive } });
 
 describe('AllStarPlate, MVP', () => {
-	it('draws every frame with the All-Star corner marks', () => {
+	it('draws the pearl plate with no corner marks', () => {
 		const { container } = show(plateOf('after'));
-		const frames = container.querySelectorAll('.blueprint-frame');
-		expect(frames.length).toBeGreaterThan(0);
-		for (const frame of frames) expect(frame.classList.contains('marks-allstar')).toBe(true);
+		expect(container.querySelector('.blueprint-frame')).toBeNull();
+		expect(rule(/\.plate\.mvp\s*\{([^}]*)\}/)).toContain('background: var(--allstar-pearl-plate)');
 	});
 
-	it('shows the headshot, the watermark, the labels and the solid MVP tag', () => {
+	it('shows the headshot, the watermark, the labels and the dark solid MVP tag', () => {
 		const { container } = show(plateOf('after'));
 		expect(screen.getByRole('img', { name: 'Ada Example' }).getAttribute('src')).toBe(
 			'https://example.com/photos/1001.png'
@@ -64,7 +62,10 @@ describe('AllStarPlate, MVP', () => {
 		expect(container.querySelector('.watermark')?.textContent).toBe('7');
 		expect(screen.getByText('All-Star MVP')).toBeTruthy();
 		expect(screen.getByText('41 PTS · 3 games')).toBeTruthy();
-		expect(container.querySelector('.tag.solid')?.textContent).toBe('MVP');
+		const tag = container.querySelector<HTMLElement>('.tag.solid');
+		expect(tag?.textContent).toBe('MVP');
+		expect(tag?.style.getPropertyValue('--tag-fill')).toBe('var(--ink-text)');
+		expect(tag?.style.getPropertyValue('--tag-color')).toBe('var(--paint-ink-light)');
 		expect(container.querySelector('.plate-name')?.textContent).toBe('Ada Example');
 	});
 
@@ -75,30 +76,49 @@ describe('AllStarPlate, MVP', () => {
 		expect(container.querySelector('.watermark')).toBeNull();
 	});
 
-	it('draws a 116 by 156 thumb linking to #mvp on mobile', () => {
+	it('draws the full plate inside a link to #mvp on mobile', () => {
 		const { container } = show(plateOf('after'), 'mobile');
-		const link = container.querySelector('a.mvp-thumb');
+		const link = container.querySelector('a.mvp-link');
 		expect(link?.getAttribute('href')).toBe('#mvp');
-		expect(link?.querySelector('.tag.solid')?.textContent).toBe('MVP');
-		expect(container.querySelector('.plate')).toBeNull();
-		expect(
-			link?.querySelector('.blueprint-frame.marks-allstar .thumb-body .avatar.allstar-plate')
-		).not.toBeNull();
+		expect(link?.querySelector('.plate.mvp .tag.solid')?.textContent).toBe('MVP');
+		expect(link?.querySelector('.plate.mvp .photo .avatar.allstar-plate-cover')).not.toBeNull();
+		expect(container.querySelector('.mvp-thumb')).toBeNull();
+		expect(container.querySelector('.plate-wrap.thumb')).toBeNull();
 	});
 
-	it('fills the mobile thumb with the photo, anchored top center so the head stays whole', () => {
-		const box = rule(/\.thumb-body :global\(\.avatar\)\s*\{([^}]*)\}/);
-		expect(box).toMatch(/height:\s*100%;/);
-		expect(box).toContain('position: absolute');
-		expect(box).toContain('bottom: 0');
-		const img = rule(/\.thumb-body :global\(\.avatar img\)\s*\{([^}]*)\}/);
-		expect(img).toMatch(/object-fit:\s*cover;/);
-		expect(img).toMatch(/object-position:\s*top center;/);
-		expect(rule(/\.mvp-thumb\s*\{([^}]*)\}/)).toContain('width: var(--allstar-mvp-thumb-width)');
-		expect(rule(/\.thumb-body\s*\{([^}]*)\}/)).toContain('height: var(--allstar-mvp-thumb-height)');
-		const tag = rule(/\.thumb-body \.mvp-tag\s*\{([^}]*)\}/);
-		expect(tag).toContain('bottom: var(--day-strip-gap)');
-		expect(tag).toContain('left: var(--day-strip-gap)');
+	it('draws no link on desktop', () => {
+		expect(show(plateOf('after')).container.querySelector('a.mvp-link')).toBeNull();
+	});
+
+	it('is the paint origin and carries the inked class only when inked', () => {
+		const inked = render(AllStarPlate, {
+			props: {
+				plate: plateOf('after'),
+				layout: 'desktop',
+				tick: new LiveTick(),
+				onLive: () => {},
+				inked: true
+			}
+		});
+		const wrap = inked.container.querySelector('.plate-wrap');
+		expect(wrap?.hasAttribute('data-paint-origin')).toBe(true);
+		expect(wrap?.classList.contains('inked')).toBe(true);
+		const plain = show(plateOf('after')).container.querySelector('.plate-wrap');
+		expect(plain?.hasAttribute('data-paint-origin')).toBe(false);
+		expect(plain?.classList.contains('inked')).toBe(false);
+	});
+
+	it('uses the painted tokens for the watermark, the labels and the name', () => {
+		const watermark = rule(/\.watermark\s*\{([^}]*)\}/);
+		expect(watermark).toContain('font-size: var(--allstar-plate-watermark-size-painted)');
+		expect(watermark).toContain('color: var(--allstar-watermark-ink-painted)');
+		expect(watermark).toContain('top: var(--allstar-plate-watermark-top-painted)');
+		expect(rule(/\.plate-name\s*\{([^}]*)\}/)).toContain(
+			'font-size: var(--allstar-mvp-name-size-painted)'
+		);
+		expect(rule(/\.plate-name\s*\{([^}]*)\}/)).toContain('color: var(--ink-text)');
+		expect(rule(/\.label\s*\{([^}]*)\}/)).toContain('top: var(--allstar-plate-label-top-painted)');
+		expect(rule(/\.label\s*\{([^}]*)\}/)).toContain('color: var(--ink-text)');
 	});
 
 	it('leaves the desktop plate photo bottom-anchored', () => {
@@ -110,27 +130,51 @@ describe('AllStarPlate, MVP', () => {
 });
 
 describe('AllStarPlate, MVP hero cover', () => {
-	it('draws the desktop headshot in the cover box under a scrim, behind the name', () => {
-		const { container } = show(plateOf('after'));
-		expect(container.querySelector('.plate.mvp .photo .avatar.allstar-plate-cover')).not.toBeNull();
-		const scrim = container.querySelector('.plate.mvp > .scrim');
-		expect(scrim?.getAttribute('aria-hidden')).toBe('true');
-		const bottom = container.querySelector('.plate.mvp > .bottom');
-		expect(scrim!.compareDocumentPosition(bottom!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	it('draws the headshot in the cover box under a scrim, behind the name, on both layouts', () => {
+		for (const layout of ['desktop', 'mobile'] as const) {
+			const { container } = show(plateOf('after'), layout);
+			expect(
+				container.querySelector('.plate.mvp .photo .avatar.allstar-plate-cover')
+			).not.toBeNull();
+			const scrim = container.querySelector('.plate.mvp > .scrim');
+			expect(scrim?.getAttribute('aria-hidden')).toBe('true');
+			const bottom = container.querySelector('.plate.mvp > .bottom');
+			expect(
+				scrim!.compareDocumentPosition(bottom!) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+		}
 		const css = rule(/\.scrim\s*\{([^}]*)\}/);
 		expect(css).toContain('height: var(--allstar-plate-scrim-height)');
 		expect(css).toContain('background: var(--allstar-plate-scrim)');
 	});
 
-	it("the mobile MVP thumb wrapper keeps the thumb's own width, at the end of its row", () => {
-		expect(
-			show(plateOf('after'), 'mobile').container.querySelector('.plate-wrap.thumb')
-		).not.toBeNull();
-		expect(show(plateOf('after')).container.querySelector('.plate-wrap.thumb')).toBeNull();
-		expect(show(plateOf('live'), 'mobile').container.querySelector('.plate-wrap.thumb')).toBeNull();
-		const css = rule(/\.plate-wrap\.thumb\s*\{([^}]*)\}/);
-		expect(css).toContain('flex: none');
-		expect(css).toContain('width: auto');
+	it('takes the pearl plate tone when inked', () => {
+		expect(rule(/\.inked \.scrim\s*\{([^}]*)\}/)).toContain(
+			'background: var(--allstar-plate-scrim-painted)'
+		);
+	});
+});
+
+describe('AllStarPlate, inked score and year', () => {
+	it('carries the inked class on the score and year plates, and takes the pearl tone', () => {
+		const view = viewOf('after');
+		const score = { ...view.header.plate, kind: 'score', rows: view.scoreline!.rows } as PlateView;
+		for (const plate of [score, { kind: 'year', year: '2027' } as PlateView]) {
+			const { container } = render(AllStarPlate, {
+				props: { plate, layout: 'desktop', tick: new LiveTick(), onLive: () => {}, inked: true }
+			});
+			expect(container.querySelector('.plate-wrap.inked')).not.toBeNull();
+		}
+		expect(rule(/\.inked \.plate\.score\s*\{([^}]*)\}/)).toContain(
+			'background: var(--allstar-pearl-plate)'
+		);
+		expect(rule(/\.inked \.score-row\.loser\s*\{([^}]*)\}/)).toContain('color: var(--ink-muted)');
+	});
+
+	it('leaves the live plate as it is', () => {
+		const { container } = show(plateOf('live'));
+		expect(container.querySelector('.plate-wrap.inked')).toBeNull();
+		expect(container.querySelector('.blueprint-frame.marks-allstar')).not.toBeNull();
 	});
 });
 

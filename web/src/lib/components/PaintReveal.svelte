@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The painted layer of a champion header (ADR 0089): the first children of the inked box (an
-	// optional edge layer, then the paint), which it reveals once, on mount.
+	// optional edge layer, then the paint, then an optional settle layer that fades in over the
+	// end of the reveal), which it reveals once, on mount.
 	// SEE: web/src/lib/hero/reveal.ts
 	import { paint, type Ink, type RevealPreset } from '#lib/hero/reveal.ts';
 
@@ -29,6 +30,14 @@
 	style:background-color={color}
 	use:paint={{ preset, ink, layer: led ? 'main' : 'single' }}
 ></div>
+{#if preset.settleToken}
+	<div
+		class="paint"
+		aria-hidden="true"
+		style:background-color={color}
+		use:paint={{ preset, ink, layer: 'settle' }}
+	></div>
+{/if}
 
 <style>
 	.paint {

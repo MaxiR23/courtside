@@ -96,7 +96,11 @@
 	style:--page-header-nav-bg={stickyNav?.background}
 >
 	{@render backdrop?.()}
-	<div class="nav-bar" class:raised={stickyNav != null}>
+	<div
+		class="nav-bar"
+		class:raised={stickyNav != null}
+		data-paint-clear={stickyNav != null && ink != null ? '' : undefined}
+	>
 		<div class="nav-inner"><NavRow {...nav} {layout} {ink} /></div>
 	</div>
 	<div class="main-box" class:band={band != null}>
@@ -200,7 +204,7 @@
 	}
 
 	.mobile .main-inner {
-		padding-top: var(--header-first-line-offset-mobile);
+		padding-top: var(--page-header-first-line-offset, var(--header-first-line-offset-mobile));
 	}
 
 	.home .main-inner {

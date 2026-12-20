@@ -5,7 +5,7 @@
 		title: string;
 		meta?: string | null;
 		emphasis?: boolean;
-		size?: 'detail' | 'home' | 'mvp'; // default detail: the detail section h2; home: the home section h2; mvp: the Finals MVP title
+		size?: 'detail' | 'home' | 'mvp' | 'games'; // default detail: the detail section h2; home: the home section h2; mvp: the Finals MVP title; games: the All-Star Games title after
 		id?: string; // the h2 id, for a section's aria-labelledby
 		kicker?: string; // the label above the title, drawn by Kicker
 		titleSize?: string; // a token reference that replaces the size's font size
@@ -32,6 +32,7 @@
 			{id}
 			class:home={size === 'home'}
 			class:mvp={size === 'mvp'}
+			class:games={size === 'games'}
 			style:--section-head-size={titleSize}
 		>
 			{title}
@@ -86,6 +87,10 @@
 
 	.section-head h2.mvp {
 		font-size: var(--section-head-size, var(--playoffs-mvp-title-size));
+	}
+
+	.section-head h2.games {
+		font-size: var(--section-head-size, var(--allstar-games-title-size));
 	}
 
 	.meta {

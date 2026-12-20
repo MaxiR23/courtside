@@ -151,25 +151,36 @@ function scoreRows(game: AllStarGame, ahead: Side | null): ScoreRowView[] {
 
 const rowsOfFinal = (game: AllStarGame): ScoreRowView[] => scoreRows(game, game.winner);
 
+// The winner first; without a winner the feed's order.
+const winnerFirst = (rows: ScoreRowView[], winner: Side | null): ScoreRowView[] =>
+	winner === 'home' ? [rows[1], rows[0]] : rows;
+
 function matchup(game: AllStarGame): string {
 	if (!game.away || !game.home) return m.allstar_to_be_determined();
 	return `${teamLabel(teamMark(game.away))}${SEPARATOR}${teamLabel(teamMark(game.home))}`;
 }
 
 function card(game: AllStarGame): GameCardView {
+	const round = game.roundLabel
+		? {
+				text: game.championship
+					? m.allstar_round_championship()
+					: (allStarRound(game.roundLabel) ?? game.roundLabel),
+				championship: game.championship
+			}
+		: null;
 	return {
 		id: game.id,
-		round: game.roundLabel
-			? {
-					text: game.championship
-						? m.allstar_round_championship()
-						: (allStarRound(game.roundLabel) ?? game.roundLabel),
-					championship: game.championship
-				}
-			: null,
+		round,
 		status: status(game),
 		label: matchup(game),
-		rows: rowsOfFinal(game)
+		rows: rowsOfFinal(game),
+		line: {
+			label: [round?.text, game.overtime ? m.allstar_result_ot() : null]
+				.filter(Boolean)
+				.join(SEPARATOR),
+			rows: winnerFirst(rowsOfFinal(game), game.winner)
+		}
 	};
 }
 
@@ -328,11 +339,9 @@ function boxView(game: AllStarGame): GameBoxView | null {
 function scoreline(games: AllStarGame[]): ScorelineView | null {
 	const final = games.find((game) => game.championship && game.status === 'final');
 	if (!final || !final.winner || !final.away || !final.home) return null;
-	const rows = rowsOfFinal(final);
-	// The winner first.
 	return {
 		gameId: final.id,
-		rows: final.winner === 'away' ? rows : [rows[1], rows[0]],
+		rows: winnerFirst(rowsOfFinal(final), final.winner),
 		overtime: final.overtime
 	};
 }
@@ -499,7 +508,6 @@ function header(
 		};
 	}
 	const champion = edition.teams.find((team) => team.placement.kind === 'champion');
-	const final = edition.games.find((game) => game.championship);
 	const score = view.scoreline
 		? view.scoreline.rows.map((row) => row.score).join(SCORE_SEPARATOR)
 		: null;
@@ -536,13 +544,6 @@ function header(
 				value: score ?? NO_VALUE,
 				accent: true,
 				countTo: null
-			},
-			{
-				key: 'attendance',
-				label: m.allstar_stat_attendance(),
-				value: final?.attendance == null ? NO_VALUE : integer(final.attendance),
-				accent: false,
-				countTo: final?.attendance ?? null
 			}
 		],
 		rows: [],
@@ -607,8 +608,8 @@ function sectionsOf(
 		if (last) sections.push('last-time');
 		return sections;
 	}
-	if (state === 'after' && (mvp || line)) sections.push('mvp');
 	if (edition.games.length > 0) sections.push('games');
+	if (state === 'after' && (mvp || line)) sections.push('mvp');
 	if (edition.teams.length > 0) sections.push('teams');
 	return sections;
 }

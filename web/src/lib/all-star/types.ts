@@ -86,6 +86,7 @@ export type GameCardView = {
 	status: { kind: 'final' | 'live' | 'tipoff'; text: string };
 	label: string; // "STR · WAV", or "To be determined"
 	rows: ScoreRowView[]; // two rows
+	line: { label: string; rows: ScoreRowView[] }; // the row look after: the round label (" · OT" added), the rows winner first
 };
 
 export type Top5RowView = {

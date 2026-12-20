@@ -6,7 +6,7 @@
 // - Shows the given text, or its children in place of the text
 // - Draws the outline variant by default, and the accent, solid, muted and live variants when asked
 // - Wraps its box in an inherit-tone Kicker with no box of its own, or renders the bare box without the label
-// - Sets the size, tracking, padding, border color and text color as custom properties, and none when not given
+// - Sets the size, tracking, padding, border color, text color and solid fill as custom properties, and none when not given
 // - Truncates, keeps one line, wraps, takes the heading font and drops the border when asked
 // - Holds the box rule, the solid rule and the live rule once, in its own source, and no rule holds the label set
 // - The tag text is out of a text selection (unselectable hook)
@@ -118,6 +118,17 @@ describe('Tag', () => {
 		expect(style.getPropertyValue('--tag-color')).toBe('var(--color-ink)');
 	});
 
+	it('sets the fill custom property when given, and none without it', () => {
+		const { container } = render(Tag, {
+			props: { text: 'x', variant: 'solid', fill: 'var(--ink-text)' }
+		});
+		expect(tagOf(container).style.getPropertyValue('--tag-fill')).toBe('var(--ink-text)');
+		expect(tagOf(container).classList.contains('filled')).toBe(true);
+		const bare = render(Tag, { props: { text: 'y', variant: 'solid' } });
+		expect(tagOf(bare.container).style.getPropertyValue('--tag-fill')).toBe('');
+		expect(tagOf(bare.container).classList.contains('filled')).toBe(false);
+	});
+
 	it('sets none of the custom properties when they are not given', () => {
 		const { container } = render(Tag, { props: { text: 'x' } });
 		expect(tagOf(container).getAttribute('style')).toBeNull();
@@ -132,6 +143,17 @@ describe('Tag', () => {
 			expect(tag.classList.contains(name), name).toBe(true);
 		}
 		expect(tag.classList.contains('normal')).toBe(false);
+	});
+
+	it('takes a font weight only when asked', () => {
+		const { container } = render(Tag, {
+			props: { text: 'x', weight: 'var(--font-weight-semibold)' }
+		});
+		expect(tagOf(container).style.getPropertyValue('--tag-weight')).toBe(
+			'var(--font-weight-semibold)'
+		);
+		const plain = render(Tag, { props: { text: 'y' } });
+		expect(tagOf(plain.container).style.getPropertyValue('--tag-weight')).toBe('');
 	});
 
 	it('wraps at spaces when asked', () => {
@@ -152,6 +174,10 @@ describe('Tag', () => {
 		expect(solid.get('background')).toBe('var(--color-accent)');
 		expect(solid.get('border-color')).toBe('var(--color-accent)');
 		expect(solid.get('color')).toBe('var(--color-bg)');
+		const filled = ruleOf('.solid.filled');
+		expect(filled.get('background')).toBe('var(--tag-fill)');
+		expect(filled.get('border-color')).toBe('var(--tag-fill)');
+		expect(filled.get('color')).toBe('var(--tag-color, var(--color-bg))');
 
 		const live = ruleOf('.live');
 		expect(live.get('font-size')).toBe('var(--live-badge-size)');
