@@ -14,6 +14,7 @@
 // - The decoration in the right column below the select on desktop, inside the title text before the tag row on mobile; the champion's city and name
 // - The season tag when the header has one; the select on desktop (beside the first line) and mobile (full), its onChange; none without the prop
 // - Spanish copy
+// - The champion paint (ADR 0089): with a fill the layer is first in the header with the color, the header holds the ink roles, the nav is inked, no glow and no outline, the logo is ringed (the rules read --paint-ring and --paint-ring-mobile with the logo shadow), the logo box is the reveal origin on both layouts, the bar's primary half is undrawn, the tags, title block and timeline are inked; exactly as today without a fill; the reveal plays once and not again on an update; no animation under reduced motion
 // - Mobile: the tag row, logo, h1 and team row in flow (tag row first), only the outline and glow absolute, the header clips the glow at the sides, no min-height on either layout, the title block on the first line (also the title with no header), the champion name on its own line (stylesheet source)
 //
 // What is covered:
@@ -502,5 +503,149 @@ describe('CupHeader mobile layout', () => {
 		);
 		expect(rule('.tag-row,\n\t.season-line')).not.toBe('');
 		expect(style).toMatch(/\.tag-row,\s*\.season-line \{[^}]*flex-wrap: wrap/);
+	});
+});
+
+describe('CupHeader champion paint (ADR 0089)', () => {
+	const colors = { primary: '#0077c0', secondary: '#c4ced4' };
+	const painted = (
+		ink: 'light' | 'dark' | null = 'light',
+		change: Record<string, unknown> = {}
+	) => {
+		const source = feed();
+		source.stage = 'complete';
+		source.champion = club({ colors, ...change }) as CupFeed['champion'];
+		source.championInk = ink;
+		return view(source).header;
+	};
+	const logo = {
+		light: 'https://example.com/x-light.svg',
+		dark: 'https://example.com/x-dark.svg'
+	};
+	const source = readFileSync(
+		join(__dirname, '..', '..', '..', 'src', 'lib', 'components', 'CupHeader.svelte'),
+		'utf8'
+	);
+	const style = source.slice(source.indexOf('<style>'));
+	const rule = (selector: string) =>
+		(
+			new RegExp(
+				'\\n\\t' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}'
+			).exec(style)?.[1] ?? ''
+		).replace(/\s+/g, ' ');
+	const proto = HTMLElement.prototype as { animate?: unknown };
+
+	afterEach(() => {
+		delete proto.animate;
+		vi.unstubAllGlobals();
+	});
+
+	it('paints the header: the layer first with the color, the ink roles and the inked nav', () => {
+		const { container } = render(CupHeader, { props: props({ header: painted('dark') }) });
+		const header = container.querySelector('header') as HTMLElement;
+		const layer = header.firstElementChild as HTMLElement;
+		expect(layer.classList.contains('paint')).toBe(true);
+		expect(layer.style.backgroundColor).toBe('rgb(0, 119, 192)');
+		expect(header.style.getPropertyValue('--ink-text')).toBe('var(--paint-ink-dark)');
+		expect(container.querySelector('nav.nav-row.inked')).toBeTruthy();
+	});
+
+	it('draws no glow and no outline, rings the logo and marks it the reveal origin', () => {
+		const { container } = render(CupHeader, {
+			props: props({ header: painted('light', { logo }) })
+		});
+		expect(container.querySelector('.glow')).toBeNull();
+		expect(container.querySelector('.outline')).toBeNull();
+		expect(container.querySelector('.decor .logo.ringed')).toBeTruthy();
+		expect(container.querySelector('.decor')?.hasAttribute('data-paint-origin')).toBe(true);
+		expect(rule('.logo.ringed')).toContain(
+			'filter: var(--paint-ring) var(--cup-header-logo-shadow)'
+		);
+		expect(rule('.logo.ringed')).toContain('color: var(--ink-ring)');
+		expect(rule('.decor.mobile .logo.ringed')).toContain(
+			'filter: var(--paint-ring-mobile) var(--cup-header-logo-shadow)'
+		);
+	});
+
+	it('marks the logo box as the reveal origin on mobile too', () => {
+		const { container } = render(CupHeader, {
+			props: props({ header: painted('light', { logo }), layout: 'mobile' })
+		});
+		expect(container.querySelector('.decor.mobile[data-paint-origin]')).toBeTruthy();
+		expect(container.querySelector('.decor.mobile .logo.ringed')).toBeTruthy();
+	});
+
+	it('leaves the bar primary half undrawn and keeps the secondary half', () => {
+		const { container } = render(CupHeader, { props: props({ header: painted() }) });
+		const halves = [...container.querySelectorAll<HTMLElement>('.bar .half')];
+		expect(halves[0].style.backgroundColor).toBe('');
+		expect(halves[1].style.backgroundColor).toBe('rgb(196, 206, 212)');
+	});
+
+	it('inks the year tag, the title block and the timeline, and the rules read the roles', () => {
+		const { container } = render(CupHeader, { props: props({ header: painted() }) });
+		const tag = container.querySelector<HTMLElement>('.tag:not(.heading)');
+		expect(tag?.style.getPropertyValue('--tag-border')).toBe('var(--ink-accent)');
+		expect(tag?.style.getPropertyValue('--tag-color')).toBe('var(--ink-accent-light)');
+		expect(container.querySelector('.title-block.inked')).toBeTruthy();
+		expect(container.querySelector('ol.cup-timeline.inked')).toBeTruthy();
+		expect(style).toContain('color: var(--ink-text)');
+		expect(rule('.inked .state-line')).toContain('color: var(--ink-muted)');
+		expect(rule('.inked .team-label')).toContain('color: var(--ink-accent-light)');
+		expect(rule('.inked .step')).toContain('border-top-color: var(--ink-rule)');
+		expect(rule('.inked .in-progress .status')).toContain('color: var(--ink-accent-light)');
+	});
+
+	it('inks the past season tag', () => {
+		const header = { ...painted(), tag: 'Season 2023-24' };
+		const { container } = render(CupHeader, { props: props({ header }) });
+		const tag = container.querySelector<HTMLElement>('.tag.heading');
+		expect(tag?.style.getPropertyValue('--tag-border')).toBe('var(--ink-accent)');
+	});
+
+	it.each([
+		['no ink', () => painted(null)],
+		['no colors', () => painted('light', { colors: null })],
+		['a historical champion', () => painted('light', { historical: true })],
+		['group play with a defending champion', () => defending(club({ colors }))]
+	])('is exactly as today with %s', (_name, header) => {
+		const { container } = render(CupHeader, { props: props({ header: header() }) });
+		expect(container.querySelector('.paint')).toBeNull();
+		expect(container.querySelector('.inked')).toBeNull();
+		expect(container.querySelector('.ringed')).toBeNull();
+		expect(container.querySelector('[data-paint-origin]')).toBeNull();
+		expect(container.querySelector('.glow')).toBeTruthy();
+		expect(container.querySelector('.outline')).toBeTruthy();
+		expect(container.querySelector('header')?.getAttribute('style') ?? '').not.toContain('--ink-');
+	});
+
+	it('draws both bar halves colored without a fill', () => {
+		const { container } = render(CupHeader, { props: props({ header: painted(null) }) });
+		const halves = [...container.querySelectorAll<HTMLElement>('.bar .half')];
+		expect(halves.map((half) => half.style.backgroundColor)).toEqual([
+			'rgb(0, 119, 192)',
+			'rgb(196, 206, 212)'
+		]);
+	});
+
+	it('plays the reveal once and not again when the header updates', async () => {
+		document.documentElement.style.setProperty('--paint-circle-duration', '1.8s');
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const { rerender } = render(CupHeader, { props: props({ header: painted() }) });
+		expect(animate).toHaveBeenCalledTimes(2);
+		await rerender(props({ header: { ...painted(), stateLine: 'Updated' } }));
+		expect(animate).toHaveBeenCalledTimes(2);
+		document.documentElement.removeAttribute('style');
+	});
+
+	it('shows the painted header with no animation under reduced motion', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const { container } = render(CupHeader, { props: props({ header: painted() }) });
+		expect(animate).not.toHaveBeenCalled();
+		expect(container.querySelector('.paint')).toBeTruthy();
 	});
 });

@@ -9,6 +9,7 @@
 	import type { DateCalendar } from '#lib/calendar/types.ts';
 	import { formatDate } from '#lib/format/locale.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import type { Ink } from '#lib/hero/reveal.ts';
 	import type { RowLayout } from '#lib/schedule/types.ts';
 	import Kicker from '#lib/components/Kicker.svelte';
 
@@ -24,9 +25,10 @@
 		standingsHref: ResolvedPathname;
 		layout: RowLayout;
 		home?: HomeExtras; // Home only: the date and the spoiler-free toggle, after the links
+		ink?: Ink | null; // a painted header (ADR 0089): the links, underline, search trigger and brand in the ink; null: as today
 	};
 
-	let { page, gamesHref, standingsHref, layout, home }: Props = $props();
+	let { page, gamesHref, standingsHref, layout, home, ink = null }: Props = $props();
 
 	const dateOptions: Intl.DateTimeFormatOptions = {
 		weekday: 'short',
@@ -134,11 +136,16 @@
 <svelte:window onclick={onWindowClick} onkeydowncapture={onWindowKeydown} />
 
 {#snippet brand()}
-	<img class="brand-logo" src="/logo-mark.svg" alt="" aria-hidden="true" />
+	{#if ink}<span class="brand-logo brand-ink" aria-hidden="true"></span>{:else}<img
+			class="brand-logo"
+			src="/logo-mark.svg"
+			alt=""
+			aria-hidden="true"
+		/>{/if}
 	<span class="brand-name">{m.site_name()}</span>
 {/snippet}
 
-<nav class="nav-row" class:mobile={layout === 'mobile'}>
+<nav class="nav-row" class:mobile={layout === 'mobile'} class:inked={ink != null}>
 	<!-- On Home the brand is not a link: no link to the current page, no navigation. -->
 	{#if page === 'home'}
 		<span class="brand unselectable">{@render brand()}</span>
@@ -215,9 +222,9 @@
 				</button>
 			{/if}
 		</div>
-		<NavSearchTrigger {layout} />
+		<NavSearchTrigger {layout} {ink} />
 	{:else}
-		<NavSearchTrigger {layout} />
+		<NavSearchTrigger {layout} {ink} />
 		<button
 			type="button"
 			class="menu-button"
@@ -267,6 +274,18 @@
 		flex: none;
 		width: var(--brand-mark-size);
 		height: var(--brand-mark-size);
+	}
+
+	.brand-ink {
+		background-color: currentColor;
+		-webkit-mask-image: var(--brand-mark-mask);
+		mask-image: var(--brand-mark-mask);
+		-webkit-mask-size: contain;
+		mask-size: contain;
+		-webkit-mask-repeat: no-repeat;
+		mask-repeat: no-repeat;
+		-webkit-mask-position: center;
+		mask-position: center;
 	}
 
 	.brand-name {
@@ -407,5 +426,27 @@
 
 	.spoiler-free[aria-pressed='true'] {
 		color: var(--color-accent-light);
+	}
+
+	.inked .brand,
+	.inked a.brand:hover {
+		color: var(--ink-text);
+	}
+
+	.inked .link {
+		color: var(--ink-muted);
+	}
+
+	.inked .link:hover,
+	.inked .link.current {
+		color: var(--ink-text);
+	}
+
+	.inked .link.current {
+		text-decoration-color: var(--ink-accent);
+	}
+
+	.inked .menu-button {
+		color: var(--ink-text);
 	}
 </style>

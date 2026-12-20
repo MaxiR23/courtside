@@ -5,6 +5,11 @@
 
 export type CupStage =
 	'draw' | 'group' | 'quarterfinals' | 'semifinals' | 'championship' | 'complete';
+/**
+ * The ink drawn on a painted champion color (ADR 0089), shared by the Cup and
+ * playoffs feeds.
+ */
+export type Ink = 'light' | 'dark';
 export type CupRound = 'group' | 'quarterfinals' | 'semifinals' | 'championship';
 export type StageStatus = 'complete' | 'in_progress' | 'next' | 'upcoming';
 export type Conference = 'east' | 'west';
@@ -34,6 +39,7 @@ export interface CupFeed {
 	defendingChampion: Opponent | null;
 	championAccent: string | null;
 	defendingChampionAccent: string | null;
+	championInk: Ink | null;
 	/**
 	 * @minItems 4
 	 * @maxItems 4

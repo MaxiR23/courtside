@@ -52,6 +52,7 @@ from typing import Any, cast
 import pytest
 import respx
 
+from app.feeds.base import Ink
 from app.feeds.game_detail import Conference
 from app.feeds.games import GamePostseason, GameStatus, GameTeam, LineScore, Score
 from app.feeds.opponent import Side, TeamColors
@@ -2560,11 +2561,12 @@ async def test_a_served_feed_carries_the_resolved_colors_and_the_stored_file_non
 
     stored = kit.stored()
     assert stored is not None and stored.champion is not None
-    assert stored.champion.accent is None
+    assert stored.champion.accent is None and stored.champion.ink is None
     assert all(series.accent is None for series in stored.bracket)
     assert served.champion is not None
     assert served.champion.team.code == seed(EAST, 1)
     assert served.champion.accent == "#ef3b24"
+    assert served.champion.ink == Ink.LIGHT
     first = first_round(served)
     assert codes(first.top) == seed(EAST, 1) and codes(first.bottom) == seed(EAST, 8)
     assert first.accent.model_dump() == {"top": "#ef3b24", "bottom": "#0077c0"}
@@ -2580,6 +2582,17 @@ def test_a_dark_primary_resolves_to_the_secondary_on_the_champion() -> None:
     assert served.champion is not None
     assert served.champion.accent == "#ef3b24"
     assert feed.champion is not None and feed.champion.accent is None
+
+
+def test_a_light_champion_color_gives_the_dark_ink() -> None:
+    feed = build(everything())
+    light = TeamColors(primary="#fdb927", secondary=None)
+
+    served = with_accents(feed, identities_of(**{seed(EAST, 1): light}))
+
+    assert served.champion is not None and served.champion.ink == Ink.DARK
+    assert with_accents(feed, {}).champion is not None
+    assert with_accents(feed, {}).champion.ink is None  # type: ignore[union-attr]
 
 
 def test_the_lower_seed_takes_its_secondary_when_too_close_whichever_side_it_is_on() -> (

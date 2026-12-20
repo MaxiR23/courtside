@@ -13,6 +13,7 @@
 # - code_colors gives the identity colors of a code with no season code or the same season code, and null for no code, a different season code and an unknown code
 # - resolved_color gives the primary, the secondary of a dark primary, and null for no colors
 # - pair_colors gives the first side its rule, moves the second to its secondary when too close, and gives null for a missing side
+# - ink_of gives the light ink on a dark primary, the dark ink on a light one, follows the 0.179 luminance threshold, reads the primary and gives null for no colors
 # - oklab of white has lightness 1 and of black 0
 #
 # What is covered:
@@ -29,6 +30,7 @@ import pytest
 from pydantic import HttpUrl, ValidationError
 
 from app.feeds.all_star import LeagueTeam
+from app.feeds.base import Ink
 from app.feeds.game_detail import DetailTeam
 from app.feeds.games import FeedModel, GameTeam, Team
 from app.feeds.opponent import Opponent, TeamColors, TeamLogo
@@ -42,6 +44,7 @@ from app.jobs.team_identity import (
     game_accent,
     identified,
     identity_of,
+    ink_of,
     oklab,
     pair_colors,
     resolved_color,
@@ -502,3 +505,27 @@ def test_pair_colors_orders_the_sides_and_keeps_a_missing_side_null() -> None:
     assert pair_colors(other, near) == ("#006bb6", "#c4ced4")
     assert pair_colors(None, other) == (None, "#006bb6")
     assert pair_colors(near, None) == ("#0077c0", None)
+
+
+def test_ink_of_a_dark_primary_is_light() -> None:
+    assert ink_of(TeamColors(primary="#101820", secondary=None)) == Ink.LIGHT
+    assert ink_of(TeamColors(primary="#0077c0", secondary=None)) == Ink.LIGHT
+
+
+def test_ink_of_a_light_primary_is_dark() -> None:
+    assert ink_of(TeamColors(primary="#fdb927", secondary=None)) == Ink.DARK
+    assert ink_of(TeamColors(primary="#ffffff", secondary=None)) == Ink.DARK
+
+
+def test_ink_of_follows_the_threshold() -> None:
+    assert ink_of(TeamColors(primary="#767676", secondary=None)) == Ink.DARK
+    assert ink_of(TeamColors(primary="#757575", secondary=None)) == Ink.LIGHT
+    assert ink_of(TeamColors(primary="#000000", secondary=None)) == Ink.LIGHT
+
+
+def test_ink_of_reads_the_primary_not_the_secondary() -> None:
+    assert ink_of(TeamColors(primary="#101820", secondary="#fdb927")) == Ink.LIGHT
+
+
+def test_ink_of_no_colors_is_null() -> None:
+    assert ink_of(None) is None

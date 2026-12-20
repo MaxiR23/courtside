@@ -56,6 +56,14 @@ class AwardCode(StrEnum):
     TWYMAN_STOKES = "twyman_stokes"
 
 
+class Ink(StrEnum):
+    """The ink drawn on a painted champion color (ADR 0089), shared by the Cup and
+    playoffs feeds."""
+
+    LIGHT = "light"
+    DARK = "dark"
+
+
 class FeedModel(BaseModel):
     """Base of every feed model: camelCase keys, no unknown fields."""
 

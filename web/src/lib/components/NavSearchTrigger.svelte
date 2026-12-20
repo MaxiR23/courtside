@@ -1,11 +1,15 @@
 <script lang="ts">
+	import type { Ink } from '#lib/hero/reveal.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { RowLayout } from '#lib/schedule/types.ts';
 	import { searchOverlay } from '#lib/search/overlay.svelte.ts';
 
-	type Props = { layout: RowLayout };
+	type Props = {
+		layout: RowLayout;
+		ink?: Ink | null; // a painted header (ADR 0089): the border, icon and text in the ink; null: as today
+	};
 
-	let { layout }: Props = $props();
+	let { layout, ink = null }: Props = $props();
 
 	let button: HTMLButtonElement;
 
@@ -16,6 +20,7 @@
 	type="button"
 	class="nav-search"
 	class:mobile={layout === 'mobile'}
+	class:inked={ink != null}
 	aria-label={m.search_trigger_label()}
 	bind:this={button}
 	onclick={() => searchOverlay.show()}
@@ -48,6 +53,15 @@
 
 	.nav-search:hover {
 		color: var(--color-ink);
+	}
+
+	.nav-search.inked {
+		border-color: var(--ink-rule);
+		color: var(--ink-muted);
+	}
+
+	.nav-search.inked:hover {
+		color: var(--ink-text);
 	}
 
 	.nav-search.mobile {

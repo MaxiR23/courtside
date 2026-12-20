@@ -121,6 +121,7 @@ from app.jobs.team_feed import (
 )
 from app.jobs.team_identity import (
     code_colors,
+    ink_of,
     pair_colors,
     resolved_color,
     team_colors,
@@ -1257,11 +1258,13 @@ def with_accents(
     feed: PlayoffsFeed, identities: Mapping[str, TeamIdentity]
 ) -> PlayoffsFeed:
     """The feed with the resolved team colors of its series, champion and Finals MVP
-    winners, added when it is served (ADR 0072)."""
+    winners, and the ink of the champion's color, added when it is served (ADR 0072,
+    ADR 0089)."""
     champion = feed.champion
     if champion is not None:
+        colors = team_colors(champion.team, identities)
         champion = champion.model_copy(
-            update={"accent": resolved_color(team_colors(champion.team, identities))}
+            update={"accent": resolved_color(colors), "ink": ink_of(colors)}
         )
     awards = feed.awards
     if awards is not None:

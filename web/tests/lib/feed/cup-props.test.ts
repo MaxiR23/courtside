@@ -5,6 +5,7 @@
 // Tested:
 // - The state line for each of the six stages, not drawn and a null first game date
 // - The header team: the champion when complete, else the defending champion; label, accent, bar and outline; null without a team
+// - The champion paint: the fill is the champion's primary and the feed's ink only when complete, with colors and an ink and not historical
 // - The stage notes: group and quarterfinal texts, the semifinal and championship city
 // - The four stages: a single date, a range, "TBD", and their status labels
 // - The section order per stage (groups first in draw and group play, the bracket first after)
@@ -143,6 +144,51 @@ describe('toCupView header', () => {
 			strip({ colors: { primary: '#111111', secondary: null } as Opponent['colors'] })
 		).toBeNull();
 		expect(strip({ colors, historical: true })).toBeNull();
+	});
+
+	describe('the champion paint', () => {
+		const colors = { primary: '#0077c0', secondary: '#c4ced4' } as Opponent['colors'];
+		const fill = (change: (f: CupFeed) => void, stage: CupStage = 'complete') =>
+			atStage(stage, change).header.team?.fill;
+
+		it('fills the header with the champion primary and the feed ink once complete', () => {
+			expect(
+				fill((f) => {
+					f.champion = club({ colors });
+					f.championInk = 'dark';
+				})
+			).toEqual({ color: '#0077c0', ink: 'dark' });
+		});
+
+		it('has no fill before complete, even with a defending champion with colors and an ink', () => {
+			expect(
+				fill((f) => {
+					f.defendingChampion = club({ colors });
+					f.championInk = 'light';
+				}, 'group')
+			).toBeNull();
+		});
+
+		it('has no fill for a champion with no colors, no ink or a historical one', () => {
+			expect(
+				fill((f) => {
+					f.champion = club();
+					f.championInk = 'light';
+				})
+			).toBeNull();
+			expect(
+				fill((f) => {
+					f.champion = club({ colors });
+					f.championInk = null;
+				})
+			).toBeNull();
+			expect(
+				fill((f) => {
+					f.champion = club({ colors, historical: true });
+					f.championInk = 'light';
+				})
+			).toBeNull();
+		});
 	});
 
 	it('keeps a guest champion marked as a guest, with the initials as the outline', () => {

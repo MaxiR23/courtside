@@ -14,7 +14,7 @@ Decisions in force for this design:
 
 1. **A shared team identity per league team**, kept by the backend and refreshed daily: code, logo (light and dark variants, `null` when the team has none), primary color and secondary color (`null` when absent). Every league team object in every feed carries the logo and the colors. Guest sides and historical sides carry `null` logo and `null` colors and keep the neutral monogram.
 2. **Hero color rule**, computed by the backend for each hero game and sent as an accent per side. See "Hero color rule".
-3. **One `TeamMark` component draws the logo everywhere.** `TeamMark` is the existing component (`part`: tile, label, name), extended with an optional `logo` for its tile. The tile draws the logo (the dark variant on the dark ground, the light variant as fallback) inside `TeamMonogram`'s box, at the size variant asked, in place of the monogram, and the monogram when the logo is `null` or fails to load. Every placement listed under "TeamMark placements" draws it. Team colors appear only as data (bars, fills, the hero accent), never as page chrome. The site accent stays.
+3. **One `TeamMark` component draws the logo everywhere.** `TeamMark` is the existing component (`part`: tile, label, name), extended with an optional `logo` for its tile. The tile draws the logo (the dark variant on the dark ground, the light variant as fallback) inside `TeamMonogram`'s box, at the size variant asked, in place of the monogram, and the monogram when the logo is `null` or fails to load. Every placement listed under "TeamMark placements" draws it. Team colors appear only as data (bars, fills, the hero accent), never as page chrome. The site accent stays. The exception is the painted champion headers of [ADR 0089](adr/0089-champion-paint.md) (the Cup header, the Finals champion hero, the All-Star header after the event).
 4. **A footer line on every page**, in the page language. See "Footer".
 
 ## Implementation rules
@@ -25,7 +25,7 @@ Everything under "Implementation rules" in `docs/design.md` applies, plus:
 - **Nothing is hardcoded in `/web`:** no team, color, logo, city or arena. No data source name, video platform or URL is written in `/web`.
 - **Every user-facing string is translatable**, in English and Spanish.
 - **A value that is missing renders `—`. A missing logo renders the monogram.**
-- **Team colors are data, not chrome.** They are used only for the color bars of the team page, bars and fills that show a team's data, and the hero accent. Borders, buttons, links, focus rings, tags and backgrounds of the page keep the site tokens and the site accent.
+- **Team colors are data, not chrome.** They are used only for the color bars of the team page, bars and fills that show a team's data, and the hero accent. Borders, buttons, links, focus rings, tags and backgrounds of the page keep the site tokens and the site accent, except the painted champion headers of ADR 0089 (the Cup header, the Finals champion hero, the All-Star header after the event).
 - **A logo next to a written team name or code is hidden from assistive technology** (`aria-hidden`, empty alt text; a linked one keeps the code as its link name). A logo standing alone has the alt text `identity_mark_alt`. An inline monogram drawn next to its own written code is `aria-hidden` like the logo it stands for.
 - **Team logos load lazily** (`loading="lazy"` on every logo image); the browser still loads at once the ones in the viewport.
 - **Logos never stretch:** `object-fit: contain` in a square box.
@@ -59,6 +59,28 @@ Reference pairs (away at home), used as the tests of the backend:
 | MIL at BOS | BOS green | MIL cream |
 | LAL at PHX | PHX orange | LAL purple |
 | OKC at DEN | DEN gold | OKC blue |
+
+## Champion paint
+
+[ADR 0089](adr/0089-champion-paint.md). On the Cup header (and, next, the Finals champion hero and the All-Star header after the event) the header box is painted with the champion's primary color, nav row included, with a hard edge.
+
+- **Ink rule**, computed by the backend: the WCAG relative luminance of the primary above 0.179 gives the `dark` ink, else `light`. Served as `CupFeed.championInk` and `Champion.ink`; `/web` computes no color.
+- **Inks**: light is `--color-ink` and dark is `--color-bg`; secondary texts at 84%, rules at 18%, the logo ring at 90%.
+- **Ink roles**, set on the painted box and moved to by the reveal:
+
+| Role | From (without paint) | To |
+|---|---|---|
+| `--ink-text` | `--color-ink` | the ink |
+| `--ink-muted` | `--color-muted` | the ink at 84% |
+| `--ink-accent` | `--color-accent` | the ink |
+| `--ink-accent-light` | `--color-accent-light` | the ink |
+| `--ink-rule` | `--color-divider` | the ink at 18% |
+| `--ink-ring` | transparent | the ink at 90% |
+
+- **Logo ring**: an outline that follows the logo's silhouette (four chained drop shadows in the ink color, 6px, 5px on mobile) over the kept drop shadow.
+- **Nav**: the links, the current underline, the search trigger, the menu button and the brand mark (a one-color mask of `/logo-mark.svg`) follow the ink. The nav dropdown and the season selector keep their own surfaces and colors.
+- **Reveal**: a circle grows from the logo center over the header, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
+- The glow and the outline text are not drawn; the champion bar's primary half is not drawn.
 
 ## Home hero
 
@@ -183,6 +205,7 @@ Behavior of `TeamMark`:
 | Parallax | The existing parallax may stay |
 | Focus | `:focus-visible` as on the home; the selector buttons are keyboard operable |
 | Reduced motion | See Edge cases |
+| Champion paint reveal | A circle from the logo grows over the header from 0% to 150% in 1.8s `cubic-bezier(.2, .7, .2, 1)`, once on mount; the texts, tags, rules and nav move to the ink over the same time |
 
 ## Responsive
 
@@ -256,6 +279,20 @@ Rows of the specification that map to existing tokens, or that change an existin
 
 The kicker size and tracking are those of the shared `Kicker`. The lightness floor 0.36 and the distance floor 0.12 are constants of the backend, not CSS tokens. The divider is `--color-divider`; the site accent is `--color-accent`; accent text is `--color-accent-light`; muted and ink are the existing text tokens.
 
+The champion paint tokens (ADR 0089), all in `tokens.css`:
+
+| Token | Value |
+|---|---|
+| `--paint-ink-light`, `--paint-ink-dark` | `--color-ink`, `--color-bg` |
+| `--paint-ink-light-muted`, `--paint-ink-dark-muted` | the ink at 84% |
+| `--paint-ink-light-rule`, `--paint-ink-dark-rule` | the ink at 18% |
+| `--paint-ink-light-ring`, `--paint-ink-dark-ring` | the ink at 90% |
+| `--paint-ring-width`, `--paint-ring-width-mobile` | 6px, 5px |
+| `--paint-ring`, `--paint-ring-mobile` | four chained drop shadows in `currentColor` |
+| `--paint-circle-duration`, `--paint-circle-ease` | 1.8s, `cubic-bezier(0.2, 0.7, 0.2, 1)` |
+| `--paint-circle-from`, `--paint-circle-to` | 0%, 150% |
+| `--brand-mark-mask` | `url('/logo-mark.svg')` |
+
 ## Strings
 
 | Key | English | Spanish |
@@ -286,6 +323,7 @@ Keys are camelCase. Nullable fields are always present and `null` when absent. T
 - Playoffs: `Series.accent` (`top`, `bottom`), `Champion.accent`, and `AwardWinner.accent` on the winners of `finals_mvp`, `east_finals_mvp` and `west_finals_mvp` only.
 - Finals: `FinalsMvp.accent`.
 - Cup: `BracketSlot.accent` (`top`, `bottom`), `championAccent` and `defendingChampionAccent`.
+- Champion ink ([ADR 0089](adr/0089-champion-paint.md)): `CupFeed.championInk` and `Champion.ink`, `light` or `dark`, by the ink rule of "Champion paint"; `null` without a champion or colors. Added when served, never stored.
 - A value is `null` for a side with no team, a guest, a historical side, a code with no identity or a renamed plain code; `/web` draws `null` with the neutral accent `#749dc4`.
 
 ### Home feed hero game

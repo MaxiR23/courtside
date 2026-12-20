@@ -2,11 +2,13 @@
 	// SEE: docs/design-cup.md ("Header")
 	import type { ResolvedPathname } from '$app/types';
 	import PageHeader from '#lib/components/PageHeader.svelte';
+	import PaintReveal from '#lib/components/PaintReveal.svelte';
 	import SeasonTag from '#lib/components/SeasonTag.svelte';
 	import Tag from '#lib/components/Tag.svelte';
 	import TeamMark from '#lib/components/TeamMark.svelte';
 	import type { CupHeaderView, StageView } from '#lib/cup/types.ts';
 	import { play } from '#lib/hero/motion.ts';
+	import { circleReveal } from '#lib/hero/reveal.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { RowLayout } from '#lib/schedule/types.ts';
 	import type { SeasonControl } from '#lib/season/types.ts';
@@ -37,6 +39,11 @@
 	}: Props = $props();
 
 	const mobile = $derived(layout === 'mobile');
+	// The champion's paint (ADR 0089): null draws the header as today.
+	const fill = $derived(header?.team?.fill ?? null);
+	const tagInk = $derived(
+		fill ? { borderColor: 'var(--ink-accent)', color: 'var(--ink-accent-light)' } : {}
+	);
 
 	const datesLine = (stage: StageView): string =>
 		stage.note ? `${stage.dates} · ${stage.note}` : stage.dates;
@@ -46,13 +53,16 @@
 	<div
 		class="decor"
 		class:mobile
+		data-paint-origin={fill ? '' : undefined}
 		aria-hidden="true"
 		style:--side-accent={team.accent ?? 'var(--identity-neutral-accent)'}
 	>
-		<div class="glow"></div>
-		<span class="outline">{team.outline}</span>
+		{#if !fill}
+			<div class="glow"></div>
+			<span class="outline">{team.outline}</span>
+		{/if}
 		{#if team.team.logo}
-			<span class="logo"
+			<span class="logo" class:ringed={fill != null}
 				><TeamMark team={team.team} part="tile" size="fill" logo={team.team.logo} /></span
 			>
 		{/if}
@@ -61,16 +71,17 @@
 
 {#snippet firstLine()}
 	{#if header}
-		<div class="title-block">
+		<div class="title-block" class:inked={fill != null}>
 			<div class="title-text">
 				{#if header.team && mobile}{@render decor(header.team)}{/if}
 				<div class="tag-row" class:mobile>
-					{#if header.tag}<SeasonTag text={header.tag} />{:else}<Tag
+					{#if header.tag}<SeasonTag text={header.tag} {...tagInk} />{:else}<Tag
 							text={header.season}
 							variant="accent"
 							label={false}
 							size="var(--body-size)"
 							padding="var(--cup-year-tag-padding)"
+							{...tagInk}
 						/>{/if}
 					<span class="state-line">{header.stateLine}</span>
 				</div>
@@ -79,9 +90,10 @@
 					<div class="team-row">
 						{#if header.team.strip}
 							<span class="bar" class:mobile aria-hidden="true"
-								><span class="half" style:background-color={header.team.strip.primary}></span><span
+								><span
 									class="half"
-									style:background-color={header.team.strip.secondary}
+									style:background-color={fill ? undefined : header.team.strip.primary}
+								></span><span class="half" style:background-color={header.team.strip.secondary}
 								></span></span
 							>
 						{/if}
@@ -119,7 +131,7 @@
 
 {#snippet timeline()}
 	{#if header}
-		<ol class="cup-timeline" class:mobile>
+		<ol class="cup-timeline" class:mobile class:inked={fill != null}>
 			{#each header.stages as stage (stage.key)}
 				<li
 					class="step"
@@ -133,6 +145,10 @@
 			{/each}
 		</ol>
 	{/if}
+{/snippet}
+
+{#snippet paintLayer()}
+	{#if fill}<PaintReveal color={fill.color} ink={fill.ink} preset={circleReveal} />{/if}
 {/snippet}
 
 {#snippet bodyRows()}
@@ -149,6 +165,8 @@
 <PageHeader
 	nav={{ page: 'cup', gamesHref: allGamesHref, standingsHref }}
 	{layout}
+	ink={fill?.ink ?? null}
+	backdrop={fill ? paintLayer : undefined}
 	{seasonSelect}
 	busy={loading && !header}
 	gap="var(--cup-header-gap)"
@@ -403,5 +421,51 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--game-list-gap);
+	}
+
+	.logo.ringed {
+		color: var(--ink-ring);
+		filter: var(--paint-ring) var(--cup-header-logo-shadow);
+	}
+
+	.decor.mobile .logo.ringed {
+		filter: var(--paint-ring-mobile) var(--cup-header-logo-shadow);
+	}
+
+	.inked h1,
+	.inked .team-name {
+		color: var(--ink-text);
+	}
+
+	.inked .state-line {
+		color: var(--ink-muted);
+	}
+
+	.inked .team-label {
+		color: var(--ink-accent-light);
+	}
+
+	.inked .step {
+		border-top-color: var(--ink-rule);
+	}
+
+	.inked .step.complete,
+	.inked .step.in-progress {
+		border-top-color: var(--ink-accent);
+	}
+
+	.inked .name,
+	.inked .dates,
+	.inked .status {
+		color: var(--ink-muted);
+	}
+
+	.inked .complete .name,
+	.inked .in-progress .name {
+		color: var(--ink-text);
+	}
+
+	.inked .in-progress .status {
+		color: var(--ink-accent-light);
 	}
 </style>

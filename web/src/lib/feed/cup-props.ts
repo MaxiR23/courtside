@@ -165,6 +165,13 @@ const strip = (team: Opponent): CupHeaderTeam['strip'] =>
 		? { primary: team.colors.primary, secondary: team.colors.secondary }
 		: null;
 
+// The champion's paint (ADR 0089): only once complete, for a team that is not historical
+// and has both its colors and the feed's ink.
+const fill = (feed: CupFeed, team: Opponent): CupHeaderTeam['fill'] =>
+	feed.stage === 'complete' && !team.historical && team.colors !== null && feed.championInk !== null
+		? { color: team.colors.primary, ink: feed.championInk }
+		: null;
+
 // The champion once the Cup is complete, else the defending champion; no team, no decoration.
 function headerTeam(feed: CupFeed): CupHeaderTeam | null {
 	const complete = feed.stage === 'complete';
@@ -176,7 +183,8 @@ function headerTeam(feed: CupFeed): CupHeaderTeam | null {
 		label: complete ? m.cup_champion() : m.cup_defending_champion(),
 		accent: complete ? feed.championAccent : feed.defendingChampionAccent,
 		strip: strip(team),
-		outline: teamTile(mark)
+		outline: teamTile(mark),
+		fill: fill(feed, team)
 	};
 }
 

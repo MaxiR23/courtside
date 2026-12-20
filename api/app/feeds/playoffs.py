@@ -27,7 +27,7 @@ from pydantic import (
     model_validator,
 )
 
-from app.feeds.base import AwardCode, HexColor
+from app.feeds.base import AwardCode, HexColor, Ink
 from app.feeds.games import (
     Conference,
     FeedModel,
@@ -420,6 +420,8 @@ class Champion(FeedModel):
     last_date: dt.date
     # The resolved team color (ADR 0072), added when served; null in the stored file.
     accent: HexColor | None = None
+    # The ink of the champion's primary color (ADR 0089), added when served; null in the stored file.
+    ink: Ink | None = None
 
     @model_validator(mode="before")
     @classmethod

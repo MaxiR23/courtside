@@ -14,6 +14,7 @@
 // - Sets aria-busy only when busy
 // - Renders the backdrop before the nav bar and marks the home
 // - Sets the side padding, gaps, flex values and sticky nav values as custom properties, and none unless given
+// - With an ink (ADR 0089) the header holds every ink role of inkStyle and the nav row is inked; without it no ink role and the nav is not inked
 // - Raises the nav bar only with a sticky nav, and clips the sides only with clip
 // - Sets the nav top, the first-line offset, the side gap and the content width in its rules
 //
@@ -33,6 +34,7 @@ import { createRawSnippet } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
 
 import PageHeader from '../../../src/lib/components/PageHeader.svelte';
+import { INK_ROLES } from '../../../src/lib/hero/reveal';
 
 const HOME = '/' as ResolvedPathname;
 const STANDINGS = '/standings' as ResolvedPathname;
@@ -391,5 +393,29 @@ describe('PageHeader rules', () => {
 		expect(rule.get('padding-inline')).toBe('var(--page-header-side-padding, var(--side-padding))');
 		expect(ruleOf('.main-inner').get('padding-top')).toBeTruthy();
 		expect(ruleOf('.after-inner').get('max-width')).toBe('var(--content-max-width)');
+	});
+});
+
+describe('PageHeader ink', () => {
+	it('sets every ink role on the header and inks the nav row', () => {
+		const { container } = draw({ ink: 'dark' });
+		const header = container.querySelector('header') as HTMLElement;
+		for (const role of INK_ROLES) {
+			expect(header.style.getPropertyValue(role.name)).toBe(`var(${role.dark})`);
+		}
+		expect(container.querySelector('nav.nav-row.inked')).toBeTruthy();
+	});
+
+	it('sets the light roles with the light ink', () => {
+		const { container } = draw({ ink: 'light' });
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--ink-text')).toBe('var(--paint-ink-light)');
+	});
+
+	it('sets no ink role and does not ink the nav without an ink', () => {
+		const { container } = draw();
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.getAttribute('style') ?? '').not.toContain('--ink-');
+		expect(container.querySelector('nav.nav-row.inked')).toBeNull();
 	});
 });

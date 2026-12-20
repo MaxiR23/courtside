@@ -34,6 +34,7 @@ Conventions:
 | `groupGamesTotal`  | integer            | Always 60                                                            | always  |
 | `champion`         | `Opponent` / null  | The winner of the championship                                       | set exactly when `stage` is `complete` |
 | `defendingChampion` | `Opponent` / null | The champion of the previous season's Cup, as its past Cup feed stores it | null for the first Cup (2023-24), when the previous feed is not built or not stored, and on a stored feed from before the field |
+| `championInk`      | `light` / `dark` / null | The ink drawn on the champion's primary color: `dark` when its WCAG relative luminance is above 0.179, else `light` ([ADR 0089](../adr/0089-champion-paint.md)) | null with no champion or colors; added when served |
 | `championAccent`   | hex / null         | The resolved color of `champion` by the rule of the team identity ([ADR 0072](../adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md)) | null with no champion or identity; added when served |
 | `defendingChampionAccent` | hex / null | The resolved color of `defendingChampion` ([ADR 0072](../adr/0072-resolved-team-colors-in-the-playoffs-and-cup-feeds.md)) | null with none or no identity; added when served |
 | `stages`           | `StageEntry[]`     | Exactly 4, in the order group, quarterfinals, semifinals, championship | always |

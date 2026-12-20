@@ -18,7 +18,7 @@ A dark-mode, single-page site with two parts:
 - **Components receive data through props**, with their own types. No component reads a feed directly. A separate layer turns feed data into props.
 - **Reusable primitives first.** Shared pieces, such as the blueprint frame, are built once and reused everywhere they appear (see "Shared components").
 - **Every user-facing string is translatable**, in English and Spanish. The copy in this document is the English text.
-- **Reduced motion.** When the system asks for reduced motion, entrance animations, the idle float, the parallax, the skeleton shimmer and the live win probability marker pulse are disabled, and transitions become instant or simple fades.
+- **Reduced motion.** When the system asks for reduced motion, entrance animations, the idle float, the parallax, the skeleton shimmer, the champion paint reveal and the live win probability marker pulse are disabled, and transitions become instant or simple fades.
 - **Feed requests time out.** Every feed request that has no answer within 15 seconds counts as a failed request: the page keeps the last feed it showed and tries again at its next poll.
 
 ### Components
@@ -31,7 +31,8 @@ A dark-mode, single-page site with two parts:
 | `InfoCell` | The one info cell: a 1px divider top border, the label through `Kicker`, the value in Barlow Condensed and an optional 13px muted sub-line. Its value size (`detail`, `hero` or `record`), weight and tabular figures come from its props, and content such as the team color swatches can take the place of the value. `ProfileCells` lays a list of them out in a grid |
 | `PageContainer` | The one page container: the centered content width and the side padding of every page body and home section |
 | `PageMeta` | The one per-page head: title, description, canonical, Open Graph and Twitter card from `web/src/lib/meta/head.ts`, or `noindex` alone on `/preview`. It draws nothing visible |
-| `PageHeader` | The one page header: the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the gaps, side padding and the sticky nav with token references |
+| `PageHeader` | The one page header: the content width and side padding, the nav row, the season selector and the vertical spacing of every page; pages pass the first line, the body, a right column and full-width rows; a parent sets the gaps, side padding and the sticky nav with token references; an `ink` for a painted header |
+| `PaintReveal` | The painted layer of a champion header and its one reveal (ADR 0089); presets in `web/src/lib/hero/reveal.ts` |
 | `Hero` | The top section, rotating through the games of the day |
 | `HeroPlayerCard` | The hero player card: the player's cutout over the logo and glow layers, with the player strip, specified in `docs/design-team-identity.md`, "Right column: player card" |
 | `DayStrip` | The 7-day selector |
@@ -137,6 +138,7 @@ A piece that owns a repeated style, markup or rule is the only place that style,
 | Piece | Guard test |
 |---|---|
 | `PageHeader` | `page-header-is-the-one-header.test.ts`, and `headers-first-line-offset.test.ts` for the first line offset |
+| `PaintReveal` (`web/src/lib/hero/reveal.ts`) | `paint-reveal-is-the-one-reveal.test.ts` |
 | `PageContainer` | `page-container-is-the-one-content-width.test.ts` |
 | `SkeletonBone` | `skeleton-bone-is-the-one-bone.test.ts` |
 | `Kicker` | `kicker-is-the-one-label.test.ts` |
@@ -327,6 +329,7 @@ The handoff ("Home — No games today") is a reference, not a spec. Where it dif
 | List entrance | When the list first scrolls into view, and on every day change, the cards stagger in: from opacity 0 and translateY(18px), 600ms each, 70ms apart |
 | Highlight card | Hover drops opacity to .92. Clicking replaces the thumbnail with the autoplaying player. Closing the card stops playback |
 | Spoiler-free mode | Optional setting. Final scores stay hidden and the card shows "Tap to reveal" until it is expanded |
+| Champion paint reveal | A circle from the champion logo grows over the header from 0% to 150% in 1.8s, `cubic-bezier(.2, .7, .2, 1)`, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once |
 | Skeleton shimmer | Opacity 1 to .5 and back over 1.6s, ease-in-out, looping, while the first feed loads. Off under reduced motion |
 | Focus | `:focus-visible` gets a 2px accent outline with a 2px offset. Never the browser default |
 
