@@ -300,6 +300,8 @@ describe('PageHeader options', () => {
 		for (const name of [
 			'--page-header-side-padding',
 			'--page-header-gap',
+			'--page-header-nav-top',
+			'--page-header-first-line-offset',
 			'--page-header-main-gap',
 			'--page-header-lead-flex',
 			'--page-header-side-flex',
@@ -313,6 +315,8 @@ describe('PageHeader options', () => {
 		const set = draw({
 			sidePadding: 'var(--allstar-side-padding-mobile)',
 			gap: 'var(--cup-header-gap)',
+			navTop: 'var(--cup-header-nav-top)',
+			firstLineOffset: 'var(--cup-header-first-line-offset)',
 			mainGap: 'var(--hero-gap)',
 			leadFlex: '1 1 var(--detail-column-min)',
 			sideFlex: '1 1 var(--detail-column-min)',
@@ -323,6 +327,10 @@ describe('PageHeader options', () => {
 			'var(--allstar-side-padding-mobile)'
 		);
 		expect(set?.style.getPropertyValue('--page-header-gap')).toBe('var(--cup-header-gap)');
+		expect(set?.style.getPropertyValue('--page-header-nav-top')).toBe('var(--cup-header-nav-top)');
+		expect(set?.style.getPropertyValue('--page-header-first-line-offset')).toBe(
+			'var(--cup-header-first-line-offset)'
+		);
 		expect(set?.style.getPropertyValue('--page-header-main-gap')).toBe('var(--hero-gap)');
 		expect(set?.style.getPropertyValue('--page-header-lead-flex')).toBe(
 			'1 1 var(--detail-column-min)'
@@ -360,11 +368,15 @@ describe('PageHeader options', () => {
 
 describe('PageHeader rules', () => {
 	it('puts the nav row at the hero top', () => {
-		expect(ruleOf('.nav-inner').get('padding-top')).toBe('var(--identity-hero-pad-top)');
+		expect(ruleOf('.nav-inner').get('padding-top')).toBe(
+			'var(--page-header-nav-top, var(--identity-hero-pad-top))'
+		);
 	});
 
 	it('puts the first line at the first-line offset, and at the mobile offset on mobile', () => {
-		expect(ruleOf('.main-inner').get('padding-top')).toBe('var(--header-first-line-offset)');
+		expect(ruleOf('.main-inner').get('padding-top')).toBe(
+			'var(--page-header-first-line-offset, var(--header-first-line-offset))'
+		);
 		expect(ruleOf('.mobile .main-inner').get('padding-top')).toBe(
 			'var(--header-first-line-offset-mobile)'
 		);

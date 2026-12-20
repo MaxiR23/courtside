@@ -22,6 +22,8 @@
 		divider?: boolean; // the hairline under the header
 		sidePadding?: string; // token reference; default --side-padding
 		gap?: string; // token reference of the row gap; default --panel-section-gap
+		navTop?: string; // token reference of the nav row's top; default --identity-hero-pad-top
+		firstLineOffset?: string; // token reference of the first line's offset below the nav row on desktop; default --header-first-line-offset
 		mainGap?: string; // token reference of the gap between the lead and side columns; default the row gap
 		leadFlex?: string; // flex shorthand (token reference) of the lead column; default 1 1 auto
 		sideFlex?: string; // flex shorthand (token reference) of the side column; default 0 1 auto
@@ -46,6 +48,8 @@
 		divider = true,
 		sidePadding,
 		gap,
+		navTop,
+		firstLineOffset,
 		mainGap,
 		leadFlex,
 		sideFlex,
@@ -80,6 +84,8 @@
 	style={ink ? inkStyle(ink) : undefined}
 	style:--page-header-side-padding={sidePadding}
 	style:--page-header-gap={gap}
+	style:--page-header-nav-top={navTop}
+	style:--page-header-first-line-offset={firstLineOffset}
 	style:--page-header-main-gap={mainGap}
 	style:--page-header-lead-flex={leadFlex}
 	style:--page-header-side-flex={sideFlex}
@@ -159,14 +165,14 @@
 	}
 
 	.nav-inner {
-		padding-top: var(--identity-hero-pad-top);
+		padding-top: var(--page-header-nav-top, var(--identity-hero-pad-top));
 	}
 
 	.main-inner {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--page-header-gap, var(--panel-section-gap));
-		padding-top: var(--header-first-line-offset);
+		padding-top: var(--page-header-first-line-offset, var(--header-first-line-offset));
 		padding-bottom: var(--panel-section-gap);
 	}
 

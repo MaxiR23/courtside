@@ -60,12 +60,12 @@ Everything under "Implementation rules" in `docs/design.md`, `docs/design-standi
 Replaces the content of `CupHeader`. The nav above and everything below stay as they are, including the section order.
 
 - **Header box:** drawn by `PageHeader` (`docs/design.md`, "Page header"): a 1px bottom divider, the ground background, the content width and side padding of every page, a 48px row gap. The nav row is at the top of the page like every page's.
-- **First line:** the title block is the header's first line, `--header-first-line-offset` (24px) below the nav row. On desktop the season selector sits on the same line, at the right edge; the decoration is in the right column below it, so nothing overlaps.
+- **First line:** the title block is the header's first line, `--header-first-line-offset` (24px) below the nav row. On a painted header on desktop the nav row sits 9px from the top and the first line 31px below it (ADR 0090). On desktop the season selector sits on the same line, at the right edge; the decoration is in the right column below it, so nothing overlaps.
 - **Decorative layer** (`pointer-events: none`), from the team of the state (see "States"). On desktop it is in the header's right column, below the season selector (`--past-select-height` plus `--game-list-gap` under its top), a box the size of the logo at `right: 96px`, below the logo inside its own isolated column (`z-index: -1` orders it only inside that column). The column is painted after the title column, so at narrow desktop widths the glow's faint falloff can reach over the title. A 560x560 radial glow of the resolved team color (ADR 0068) at 30% is centered on the logo. The column clips its contents with `clip-path: inset(<reach above> <reach> <reach>)` (`--cup-header-clip-reach`, 100vmax; the reach above is the selector's height plus the gap plus the first-line offset, or the offset alone without a selector), so nothing paints above the bottom of the nav row, whatever the viewport width (the cut falls where the glow is under 1% of the team color). On mobile it is the first child of the title block's text wrapper, in normal flow. The code, outlined at 230px (Barlow Condensed 700, line-height .8, transparent fill, a 1px stroke of its resolved color at 35%), is centered on the logo. The logo (from the feed's `logo` object) has `drop-shadow(0 30px 40px rgba(0, 0, 0, .65))`.
-- **Champion paint** ([ADR 0089](adr/0089-champion-paint.md), `docs/design-team-identity.md`, "Champion paint"): when the Cup is complete and the feed sends the champion's colors and `championInk`, the header box is painted with the champion's primary, revealed by a circle from the logo center (1.8s, `cubic-bezier(.2, .7, .2, 1)`). The glow and the outline text are not drawn, the logo gets the ink ring, the bar's primary half is not drawn, and the tags, the state text, the H1, the team row, the timeline and the nav follow the ink.
+- **Champion paint** ([ADR 0089](adr/0089-champion-paint.md), `docs/design-team-identity.md`, "Champion paint"): when the Cup is complete and the feed sends the champion's colors and `championInk`, the header box is painted with the champion's primary, revealed by a circle from the logo center (1.8s, linear, to the farthest header corner). The glow and the outline text are not drawn, the logo sits in the champion disc (`ChampionDisc`, ADR 0090), its box 125px below the first line on desktop with 112px under it and 107px from the right edge, the bar's primary half is drawn in `--color-bg`, and the tags, the state text, the H1, the team row, the timeline and the nav follow the ink.
 - **Title block:** `position: relative`, isolates its layers, clips them 48px above its top edge, no min-height, top-aligned. It holds a text wrapper (a flex column with an 18px gap) with the tag row, H1 and team row, each with a max-width of 640px; on mobile the decorative layer is the wrapper's first child.
   - A row with the year tag (on a past season, the "Season YYYY-YY" tag replaces it and shows alone; 14px, padding `3px 9px`, a 1px accent border, accent light text) and the state text (12px, .14em tracking, uppercase, muted).
-  - The H1 "NBA Cup" at `clamp(56px, 9vw, 150px)`, line-height .82.
+  - The H1 "NBA Cup" at `clamp(56px, 9vw, 150px)`, line-height .82; on a painted header on desktop `clamp(56px, 13vw, 167px)` (`--cup-title-size-painted`).
   - The team row: a 44x6 bar split between the team's primary and secondary colors, the label (11px, accent light) and the team's city and name (30px, uppercase, for example "New York Knicks"), the name linking to the team page.
 - **Stage timeline:** an `<ol>` with `repeat(auto-fit, minmax(min(100%, 170px), 1fr))`, column gap 20px. Each step has a top border with 14px top padding, the name (19px, .06em, uppercase), the dates plus a fixed note (12.5px, muted) and the status (11px, .14em, uppercase). The notes: group play "· 4 games per team", quarterfinals "· Higher seed hosts", semifinals and championship "· {city}" from their game when known. Complete: a 1px accent border, the name in ink, "Complete" muted. In progress: a 2px accent border, the name in ink, "In progress" in accent light. Next and upcoming: a 1px ink 18% border, the name and the status muted.
 - **Mobile (under 680px):** The title block has no min-height and its contents are in normal flow, top to bottom: the tag row (the year or season tag and the state text, which may wrap) at `--header-first-line-offset-mobile` (0px, `docs/design.md`, "Spacing") under the nav; the 150px logo at the right (`right: 28px`), with the 130px outline and the 280px glow centered on it and behind it; the H1 84px; the team row on two lines, the bar 32x5 and the label 10px on the first and the name 22px on the second; then the timeline 2x2 with gap `16px 14px`, names 16px, dates 12px, status 10px. The rows of the title block are 18px apart (`--cup-header-title-gap`). Only the outline and the glow are absolutely positioned.
@@ -219,7 +219,7 @@ The line joins the group and the record with " · " in markup. The feed sends th
 
 | State | What shows |
 |---|---|
-| Loading | Skeletons shaped like the header and the first section, with the home's shimmer, stopped under reduced motion |
+| Loading | Skeletons shaped like the header and the first section, with the home's shimmer, stopped under reduced motion. On desktop the nav row moves up when the painted header replaces it (ADR 0090) |
 | Feed unavailable | See Edge cases; polling continues and the page fills in when a request succeeds |
 | Matchup feed unavailable | The panel shows the same unavailable line; the bracket stays |
 | Draw / group / knockout / complete | Per the stage rules in Overview and Header |
@@ -235,7 +235,7 @@ The line joins the group and the record with " · " in markup. The feed sends th
 | Roster row | Opens the player card; previous / next; Esc or close button closes |
 | "More columns" | Toggles the extra group columns |
 | Chips | Filter the Cup games; the selection is not kept between visits |
-| Champion paint | Once when the complete header appears, never on scroll: a circle grows from the logo center over the header in 1.8s, and the texts, tags, rules and nav move to the ink over the same time; shown at once under reduced motion |
+| Champion paint | Once when the complete header appears, never on scroll: a circle grows from the logo center to the farthest header corner in 1.8s, linear, and the texts, tags, rules and nav move to the ink over the same time; shown at once under reduced motion |
 | Focus | `:focus-visible` as on the home |
 
 ## Responsive
@@ -250,6 +250,9 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | Token (suggested) | Value | Use |
 |---|---|---|
 | `--cup-title-size` | `clamp(56px, 9vw, 150px)` | H1 (84px on mobile) |
+| `--cup-title-size-painted` | `clamp(56px, 13vw, 167px)` | H1 of a painted header on desktop |
+| `--cup-header-nav-top` | 9px | nav row top of a painted header on desktop |
+| `--cup-header-first-line-offset` | 31px | first line below the nav row of a painted header on desktop |
 | `--cup-champion-bar-width` | 44px | Team row bar (32px on mobile; 6px tall, 5px on mobile) |
 | `--cup-header-glow-size` | 560px | Header glow (280px on mobile) |
 | `--cup-header-glow-alpha` | .30 | Header glow of the team color |

@@ -1,6 +1,6 @@
 # 0089. Champion paint on the seasonal headers
 
-- Status: Accepted
+- Status: Superseded by 0090 for the logo ring only
 - Date: 2026-12-20
 
 ## Context

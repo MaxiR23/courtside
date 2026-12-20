@@ -3,11 +3,13 @@
 // Tests for the champion paint reveal.
 //
 // Tested:
-// - circleReveal grows a circle from the from token to the to token at the origin, over the circle duration and easing tokens
+// - circleReveal grows a circle from the from token to the given radius at the origin, over the circle duration and easing tokens
 // - originAt gives the origin's center relative to the box, and the box center without an origin
+// - farthestCorner gives the distance to the farthest box corner from the origin center (box center without one), rounded up, 0 for an empty box
 // - inkStyle maps every role to its light token, and to its dark token
 // - inkParams animates every role from its current color token (the ring from transparent) to the ink token, over the preset's duration and easing, with backwards fill
 // - registerInkRoles registers each role once as an inherited color, and does nothing without CSS.registerProperty
+// - paint on a layer with no parent plays nothing and destroys safely
 // - paint plays the shape on the layer and the ink on its parent, nothing under reduced motion or without animate, and destroy cancels both
 //
 // What is covered:
@@ -20,6 +22,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	circleReveal,
+	farthestCorner,
 	inkParams,
 	inkStyle,
 	INK_ROLES,
@@ -32,8 +35,7 @@ import {
 const tokens: Record<string, string> = {
 	'--paint-circle-duration': '1.8s',
 	'--paint-circle-ease': 'linear',
-	'--paint-circle-from': '0%',
-	'--paint-circle-to': '150%'
+	'--paint-circle-from': '0%'
 };
 for (const r of INK_ROLES) {
 	if (r.from) tokens[r.from] = `from(${r.from})`;
@@ -80,9 +82,9 @@ afterEach(() => {
 
 describe('circleReveal', () => {
 	it('grows a circle from the from token to the to token at the origin', () => {
-		expect(circleReveal.keyframes(read, '40px 50px')).toEqual([
+		expect(circleReveal.keyframes(read, '40px 50px', '627px')).toEqual([
 			{ clipPath: 'circle(0% at 40px 50px)' },
-			{ clipPath: 'circle(150% at 40px 50px)' }
+			{ clipPath: 'circle(627px at 40px 50px)' }
 		]);
 		expect(circleReveal.durationToken).toBe('--paint-circle-duration');
 		expect(circleReveal.easing).toBe('--paint-circle-ease');
@@ -96,6 +98,28 @@ describe('originAt', () => {
 
 	it('gives the box center without an origin', () => {
 		expect(originAt(rect(100, 10, 800, 400), null)).toBe('50% 50%');
+	});
+});
+
+describe('farthestCorner', () => {
+	it("gives the distance to the farthest corner from the origin's center", () => {
+		expect(farthestCorner(rect(100, 10, 800, 400), rect(300, 60, 100, 100))).toBe(627);
+	});
+
+	it('gives the half diagonal without an origin', () => {
+		expect(farthestCorner(rect(0, 0, 800, 400), null)).toBe(448);
+	});
+
+	it('gives the full diagonal for an origin centered on a corner', () => {
+		expect(farthestCorner(rect(0, 0, 300, 400), rect(-5, -5, 10, 10))).toBe(500);
+	});
+
+	it('gives 0 for an empty box without an origin', () => {
+		expect(farthestCorner(rect(0, 0, 0, 0), null)).toBe(0);
+	});
+
+	it('rounds a fractional distance up', () => {
+		expect(farthestCorner(rect(0, 0, 10, 10), null)).toBe(8);
 	});
 });
 
@@ -126,10 +150,11 @@ describe('inkParams', () => {
 	});
 
 	it('holds the paint shape at its first look before it starts, with the preset time', () => {
-		const params = paintParams(circleReveal, '1px 2px');
+		const params = paintParams(circleReveal, '1px 2px', '9px');
 		expect(params.fill).toBe('backwards');
 		expect(params.durationToken).toBe('--paint-circle-duration');
 		expect(params.keyframes(read)[0]).toEqual({ clipPath: 'circle(0% at 1px 2px)' });
+		expect(params.keyframes(read)[1]).toEqual({ clipPath: 'circle(9px at 1px 2px)' });
 	});
 });
 
@@ -168,6 +193,14 @@ describe('registerInkRoles', () => {
 });
 
 describe('paint', () => {
+	it('plays nothing on a layer with no parent', () => {
+		const lone = document.createElement('div');
+		const animate = vi.fn();
+		Object.assign(lone, { animate });
+		expect(() => paint(lone, { preset: circleReveal, ink: 'light' }).destroy()).not.toThrow();
+		expect(animate).not.toHaveBeenCalled();
+	});
+
 	it('plays the shape on the layer and the ink on its parent, from the origin', () => {
 		reducedMotion(false);
 		const { layer, box } = setup(true);
@@ -177,6 +210,7 @@ describe('paint', () => {
 			KeyframeAnimationOptions
 		];
 		expect(layerCall[0][0].clipPath).toBe('circle(0% at 250px 100px)');
+		expect(layerCall[0][1].clipPath).toBe('circle(627px at 250px 100px)');
 		expect(layerCall[1].duration).toBe(1800);
 		expect(layerCall[1].fill).toBe('backwards');
 		const boxCall = (box.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
@@ -195,6 +229,7 @@ describe('paint', () => {
 			Keyframe[]
 		];
 		expect(call[0][0].clipPath).toBe('circle(0% at 50% 50%)');
+		expect(call[0][1].clipPath).toBe('circle(448px at 50% 50%)');
 	});
 
 	it('plays nothing under reduced motion', () => {

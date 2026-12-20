@@ -1,6 +1,7 @@
 <script lang="ts">
-	// SEE: docs/design-cup.md ("Header")
+	// SEE: docs/design-cup.md ("Header"), docs/adr/0090-champion-logo-disc.md
 	import type { ResolvedPathname } from '$app/types';
+	import ChampionDisc from '#lib/components/ChampionDisc.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import PaintReveal from '#lib/components/PaintReveal.svelte';
 	import SeasonTag from '#lib/components/SeasonTag.svelte';
@@ -41,6 +42,11 @@
 	const mobile = $derived(layout === 'mobile');
 	// The champion's paint (ADR 0089): null draws the header as today.
 	const fill = $derived(header?.team?.fill ?? null);
+	// A painted header on desktop moves the nav row and the first line up (ADR 0090).
+	const lift = $derived(fill != null && !mobile);
+	const offset = $derived(
+		lift ? 'var(--cup-header-first-line-offset)' : 'var(--header-first-line-offset)'
+	);
 	const tagInk = $derived(
 		fill ? { borderColor: 'var(--ink-accent)', color: 'var(--ink-accent-light)' } : {}
 	);
@@ -53,6 +59,7 @@
 	<div
 		class="decor"
 		class:mobile
+		class:painted={fill != null}
 		data-paint-origin={fill ? '' : undefined}
 		aria-hidden="true"
 		style:--side-accent={team.accent ?? 'var(--identity-neutral-accent)'}
@@ -62,9 +69,15 @@
 			<span class="outline">{team.outline}</span>
 		{/if}
 		{#if team.team.logo}
-			<span class="logo" class:ringed={fill != null}
-				><TeamMark team={team.team} part="tile" size="fill" logo={team.team.logo} /></span
-			>
+			{#if fill}
+				<span class="logo in-disc"
+					><ChampionDisc team={team.team} color={fill.color} {layout} /></span
+				>
+			{:else}
+				<span class="logo"
+					><TeamMark team={team.team} part="tile" size="fill" logo={team.team.logo} /></span
+				>
+			{/if}
 		{/if}
 	</div>
 {/snippet}
@@ -92,6 +105,7 @@
 							<span class="bar" class:mobile aria-hidden="true"
 								><span
 									class="half"
+									class:ground={fill != null}
 									style:background-color={fill ? undefined : header.team.strip.primary}
 								></span><span class="half" style:background-color={header.team.strip.secondary}
 								></span></span
@@ -121,8 +135,8 @@
 		<div
 			class="decor-column"
 			style:--cup-decor-reach={seasonSelect
-				? 'calc(var(--past-select-height) + var(--game-list-gap) + var(--header-first-line-offset))'
-				: 'var(--header-first-line-offset)'}
+				? `calc(var(--past-select-height) + var(--game-list-gap) + ${offset})`
+				: offset}
 		>
 			{@render decor(header.team)}
 		</div>
@@ -167,6 +181,8 @@
 	{layout}
 	ink={fill?.ink ?? null}
 	backdrop={fill ? paintLayer : undefined}
+	navTop={lift ? 'var(--cup-header-nav-top)' : undefined}
+	firstLineOffset={lift ? 'var(--cup-header-first-line-offset)' : undefined}
 	{seasonSelect}
 	busy={loading && !header}
 	gap="var(--cup-header-gap)"
@@ -423,18 +439,27 @@
 		gap: var(--game-list-gap);
 	}
 
-	.logo.ringed {
-		color: var(--ink-ring);
-		filter: var(--paint-ring) var(--cup-header-logo-shadow);
+	.logo.in-disc {
+		filter: none;
 	}
 
-	.decor.mobile .logo.ringed {
-		filter: var(--paint-ring-mobile) var(--cup-header-logo-shadow);
+	.decor.painted:not(.mobile) {
+		margin-top: var(--cup-header-disc-top);
+		margin-bottom: var(--cup-header-disc-bottom);
+		margin-inline-end: var(--cup-header-disc-right);
+	}
+
+	.half.ground {
+		background-color: var(--paint-bar-primary);
 	}
 
 	.inked h1,
 	.inked .team-name {
 		color: var(--ink-text);
+	}
+
+	.inked h1:not(.mobile) {
+		font-size: var(--cup-title-size-painted);
 	}
 
 	.inked .state-line {

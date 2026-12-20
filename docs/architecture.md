@@ -116,7 +116,7 @@ that migrates a database at the previous version with rows in it.
 - Every user-facing string lives in the translation messages (`web/messages/en.json`, `web/messages/es.json`), compiled by Paraglide JS. English is the base; Spanish is shown when the browser prefers it. The language never appears in the URL. Dates and numbers are formatted with the browser's `Intl` for the active language.
 - On-demand feeds such as the search feed are revalidated through the browser HTTP cache with `fetch(..., { cache: 'no-cache' })`, and the browser sends `If-None-Match` itself. The front end never sets `If-None-Match` or any other non-safelisted header by hand, because the API's CORS setup allows only `GET`, allows no extra request headers and exposes no `ETag`, so a hand-set header would fail its preflight.
 - Times, and a date shown together with its time, are shown in the viewer's time zone with no suffix; the NBA day (day strip, schedule days, `/day/`, the calendar and a game's date without a time) stays US Eastern. Times are formatted only in the browser. Recorded in [`adr/0082-tip-times-in-the-viewers-time-zone.md`](adr/0082-tip-times-in-the-viewers-time-zone.md).
-- Every page header is drawn by `PageHeader`: the content width, the nav row, the season selector and the vertical spacing, the desktop selector on the first line at the right edge. Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md). No page header or frame draws a square line grid ([ADR 0088](adr/0088-no-grid-background.md)). A champion header is painted with its color, revealed once by the shared `PaintReveal` ([ADR 0089](adr/0089-champion-paint.md)).
+- Every page header is drawn by `PageHeader`: the content width, the nav row, the season selector and the vertical spacing, the desktop selector on the first line at the right edge. Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md). No page header or frame draws a square line grid ([ADR 0088](adr/0088-no-grid-background.md)). A champion header is painted with its color, revealed once by the shared `PaintReveal` ([ADR 0089](adr/0089-champion-paint.md)); its logo sits in the shared `ChampionDisc` ([ADR 0090](adr/0090-champion-logo-disc.md)).
 - State shared across routes lives in a module-level runes class in a `.svelte.ts` file (the first one is `web/src/lib/search/overlay.svelte.ts`). The search overlay and its index store are mounted once in the root layout, so they outlive client navigations, and the overlay closes on every navigation.
 - Recorded in [`adr/0004-web-tooling.md`](adr/0004-web-tooling.md) and [`adr/0006-translations.md`](adr/0006-translations.md).
 
@@ -503,7 +503,7 @@ Recorded in [`adr/0082-tip-times-in-the-viewers-time-zone.md`](adr/0082-tip-time
 
 Recorded in [`adr/0083-one-page-header-for-every-page.md`](adr/0083-one-page-header-for-every-page.md):
 
-- **Page header**: `PageHeader` draws every page header (the content width, the nav row, the season selector and the vertical spacing); the nav row sits at `--identity-hero-pad-top`, the first line at `--header-first-line-offset` below it, and the desktop selector on the first line at the right edge, with right columns below it.
+- **Page header**: `PageHeader` draws every page header (the content width, the nav row, the season selector and the vertical spacing); the nav row sits at `--identity-hero-pad-top`, the first line at `--header-first-line-offset` below it, and the desktop selector on the first line at the right edge, with right columns below it; a painted Cup header on desktop moves the nav row and the first line up per ADR 0090.
 
 Recorded in [`adr/0084-deploy-moves-the-machine-to-the-checked-commit.md`](adr/0084-deploy-moves-the-machine-to-the-checked-commit.md):
 
@@ -528,6 +528,10 @@ Recorded in [`adr/0088-no-grid-background.md`](adr/0088-no-grid-background.md):
 Recorded in [`adr/0089-champion-paint.md`](adr/0089-champion-paint.md):
 
 - **Champion paint**: the Cup header, the Finals champion hero and the All-Star header after the event are painted with the champion's color over the whole header box, nav row included, with a hard edge. The ink is `dark` when the WCAG relative luminance of the primary is above 0.179, else `light`, served as `CupFeed.championInk` and `Champion.ink` (never stored). One shared reveal plays once on mount, never on scroll. Partially supersedes decision 3 of `docs/design-team-identity.md`, for these headers.
+
+Recorded in [`adr/0090-champion-logo-disc.md`](adr/0090-champion-logo-disc.md):
+
+- **Champion logo disc**: on a painted header the logo sits in the shared `ChampionDisc`, a round disc of the paint color with an ink ring and a soft drop shadow; the champion bar keeps both halves; the reveal ends at the farthest corner, linear. Partially supersedes ADR 0089 (the logo ring) and ADR 0083 (the painted Cup header's nav row and first line).
 
 ## Future
 

@@ -4,7 +4,7 @@
 // set by styles jsdom cannot measure, so the rules that set it are asserted in the source.
 //
 // Tested:
-// - PageHeader applies --header-first-line-offset to the main box and the mobile token under .mobile
+// - PageHeader applies --header-first-line-offset (through an optional --page-header-first-line-offset override, ADR 0090) to the main box and the mobile token under .mobile
 // - The home rule sets 0, so its copy stays centered
 // - No component other than PageHeader uses either token
 // - No component style reaches into the nav row with :global
@@ -71,7 +71,9 @@ const MOBILE_TOKEN = '--header-first-line-offset-mobile';
 describe('header first-line offset', () => {
 	it('applies the first-line offset in PageHeader, and the mobile offset under .mobile', () => {
 		const css = styleOf(read('PageHeader.svelte'));
-		expect(sets(css, '.main-inner', 'padding-top', `var(${TOKEN})`)).toBe(true);
+		expect(
+			sets(css, '.main-inner', 'padding-top', `var(--page-header-first-line-offset, var(${TOKEN}))`)
+		).toBe(true);
 		expect(sets(css, '.mobile .main-inner', 'padding-top', `var(${MOBILE_TOKEN})`)).toBe(true);
 	});
 

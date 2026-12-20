@@ -14,7 +14,7 @@
 // - The decoration in the right column below the select on desktop, inside the title text before the tag row on mobile; the champion's city and name
 // - The season tag when the header has one; the select on desktop (beside the first line) and mobile (full), its onChange; none without the prop
 // - Spanish copy
-// - The champion paint (ADR 0089): with a fill the layer is first in the header with the color, the header holds the ink roles, the nav is inked, no glow and no outline, the logo is ringed (the rules read --paint-ring and --paint-ring-mobile with the logo shadow), the logo box is the reveal origin on both layouts, the bar's primary half is undrawn, the tags, title block and timeline are inked; exactly as today without a fill; the reveal plays once and not again on an update; no animation under reduced motion
+// - The champion paint (ADR 0089): with a fill the layer is first in the header with the color, the header holds the ink roles, the nav is inked, no glow and no outline, the logo sits in the champion disc (ADR 0090) and its box is the reveal origin on both layouts, both bar halves are drawn (the primary one in the ground color), the nav row and the first line are lifted on desktop only, the painted title size, the tags, title block and timeline are inked; exactly as today without a fill; the reveal plays once and not again on an update; no animation under reduced motion
 // - Mobile: the tag row, logo, h1 and team row in flow (tag row first), only the outline and glow absolute, the header clips the glow at the sides, no min-height on either layout, the title block on the first line (also the title with no header), the champion name on its own line (stylesheet source)
 //
 // What is covered:
@@ -550,21 +550,23 @@ describe('CupHeader champion paint (ADR 0089)', () => {
 		expect(container.querySelector('nav.nav-row.inked')).toBeTruthy();
 	});
 
-	it('draws no glow and no outline, rings the logo and marks it the reveal origin', () => {
+	it('draws no glow and no outline, puts the logo in the champion disc and marks it the reveal origin', () => {
 		const { container } = render(CupHeader, {
 			props: props({ header: painted('light', { logo }) })
 		});
 		expect(container.querySelector('.glow')).toBeNull();
 		expect(container.querySelector('.outline')).toBeNull();
-		expect(container.querySelector('.decor .logo.ringed')).toBeTruthy();
+		const disc = container.querySelector<HTMLElement>('.decor .logo.in-disc .disc');
+		expect(disc?.style.backgroundColor).toBe('rgb(0, 119, 192)');
+		expect(container.querySelector('.ringed')).toBeNull();
 		expect(container.querySelector('.decor')?.hasAttribute('data-paint-origin')).toBe(true);
-		expect(rule('.logo.ringed')).toContain(
-			'filter: var(--paint-ring) var(--cup-header-logo-shadow)'
-		);
-		expect(rule('.logo.ringed')).toContain('color: var(--ink-ring)');
-		expect(rule('.decor.mobile .logo.ringed')).toContain(
-			'filter: var(--paint-ring-mobile) var(--cup-header-logo-shadow)'
-		);
+		expect(rule('.logo.in-disc')).toContain('filter: none');
+		expect(style).not.toContain('--paint-ring)');
+		expect(style).not.toContain('--paint-ring-mobile');
+		const place = rule('.decor.painted:not(.mobile)');
+		expect(place).toContain('var(--cup-header-disc-top)');
+		expect(place).toContain('var(--cup-header-disc-bottom)');
+		expect(place).toContain('var(--cup-header-disc-right)');
 	});
 
 	it('marks the logo box as the reveal origin on mobile too', () => {
@@ -572,14 +574,45 @@ describe('CupHeader champion paint (ADR 0089)', () => {
 			props: props({ header: painted('light', { logo }), layout: 'mobile' })
 		});
 		expect(container.querySelector('.decor.mobile[data-paint-origin]')).toBeTruthy();
-		expect(container.querySelector('.decor.mobile .logo.ringed')).toBeTruthy();
+		expect(container.querySelector('.decor.mobile .disc.mobile')).toBeTruthy();
 	});
 
-	it('leaves the bar primary half undrawn and keeps the secondary half', () => {
+	it('draws both bar halves on a painted header', () => {
 		const { container } = render(CupHeader, { props: props({ header: painted() }) });
 		const halves = [...container.querySelectorAll<HTMLElement>('.bar .half')];
+		expect(halves[0].classList.contains('ground')).toBe(true);
 		expect(halves[0].style.backgroundColor).toBe('');
+		expect(rule('.half.ground')).toContain('background-color: var(--paint-bar-primary)');
 		expect(halves[1].style.backgroundColor).toBe('rgb(196, 206, 212)');
+	});
+
+	it('lifts the nav row and the first line on a painted desktop header', () => {
+		const { container } = render(CupHeader, { props: props({ header: painted() }) });
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--page-header-nav-top')).toBe(
+			'var(--cup-header-nav-top)'
+		);
+		expect(header.style.getPropertyValue('--page-header-first-line-offset')).toBe(
+			'var(--cup-header-first-line-offset)'
+		);
+		expect(
+			container
+				.querySelector<HTMLElement>('.decor-column')
+				?.style.getPropertyValue('--cup-decor-reach')
+		).toBe('var(--cup-header-first-line-offset)');
+	});
+
+	it('keeps the nav row and the first line on a painted mobile header', () => {
+		const { container } = render(CupHeader, {
+			props: props({ header: painted(), layout: 'mobile' })
+		});
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--page-header-nav-top')).toBe('');
+		expect(header.style.getPropertyValue('--page-header-first-line-offset')).toBe('');
+	});
+
+	it('sizes the painted title by the painted token', () => {
+		expect(rule('.inked h1:not(.mobile)')).toContain('font-size: var(--cup-title-size-painted)');
 	});
 
 	it('inks the year tag, the title block and the timeline, and the rules read the roles', () => {
@@ -604,19 +637,31 @@ describe('CupHeader champion paint (ADR 0089)', () => {
 	});
 
 	it.each([
-		['no ink', () => painted(null)],
-		['no colors', () => painted('light', { colors: null })],
-		['a historical champion', () => painted('light', { historical: true })],
-		['group play with a defending champion', () => defending(club({ colors }))]
+		['no ink', () => painted(null, { logo })],
+		['no colors', () => painted('light', { colors: null, logo })],
+		['a historical champion', () => painted('light', { historical: true, logo })],
+		['group play with a defending champion', () => defending(club({ colors, logo }))]
 	])('is exactly as today with %s', (_name, header) => {
 		const { container } = render(CupHeader, { props: props({ header: header() }) });
 		expect(container.querySelector('.paint')).toBeNull();
 		expect(container.querySelector('.inked')).toBeNull();
-		expect(container.querySelector('.ringed')).toBeNull();
+		expect(container.querySelector('.disc')).toBeNull();
+		expect(container.querySelector('.in-disc')).toBeNull();
+		expect(container.querySelector('.painted')).toBeNull();
+		expect(container.querySelector('.ground')).toBeNull();
+		expect(container.querySelector('.decor .logo img')).toBeTruthy();
 		expect(container.querySelector('[data-paint-origin]')).toBeNull();
 		expect(container.querySelector('.glow')).toBeTruthy();
 		expect(container.querySelector('.outline')).toBeTruthy();
-		expect(container.querySelector('header')?.getAttribute('style') ?? '').not.toContain('--ink-');
+		const headerStyle = container.querySelector('header')?.getAttribute('style') ?? '';
+		expect(headerStyle).not.toContain('--ink-');
+		expect(headerStyle).not.toContain('--page-header-nav-top');
+		expect(headerStyle).not.toContain('--page-header-first-line-offset');
+		expect(
+			container
+				.querySelector<HTMLElement>('.decor-column')
+				?.style.getPropertyValue('--cup-decor-reach')
+		).toBe('var(--header-first-line-offset)');
 	});
 
 	it('draws both bar halves colored without a fill', () => {

@@ -1,5 +1,6 @@
 // Champion paint reveal (ADR 0089): the one reveal of a painted header. A layer filled with
-// the champion's color grows over the header box, and the texts, tags, rules and nav of that
+// the champion's color grows over the header box, from the origin to the box's farthest corner
+// from it, and the texts, tags, rules and nav of that
 // box move from their current colors to the ink while it does. The CSS holds the final
 // look; the animations only run on mount, and not at all under reduced motion.
 //
@@ -12,15 +13,15 @@ export type { Ink };
 export type RevealPreset = {
 	durationToken: string;
 	easing: string; // a token name
-	keyframes: (read: TokenReader, at: string) => Keyframe[];
+	keyframes: (read: TokenReader, at: string, to: string) => Keyframe[];
 };
 
 export const circleReveal: RevealPreset = {
 	durationToken: '--paint-circle-duration',
 	easing: '--paint-circle-ease',
-	keyframes: (read, at) => [
+	keyframes: (read, at, to) => [
 		{ clipPath: `circle(${read('--paint-circle-from')} at ${at})` },
-		{ clipPath: `circle(${read('--paint-circle-to')} at ${at})` }
+		{ clipPath: `circle(${to} at ${at})` }
 	]
 };
 
@@ -100,10 +101,17 @@ export function originAt(box: DOMRectReadOnly, origin: DOMRectReadOnly | null): 
 	return `${x}px ${y}px`;
 }
 
-/** The paint shape: the resting look is the CSS one. */
-export function paintParams(preset: RevealPreset, at: string): PlayParams {
+/** The distance in px from the origin's center (the box center without one) to the farthest corner of the box, rounded up. */
+export function farthestCorner(box: DOMRectReadOnly, origin: DOMRectReadOnly | null): number {
+	const x = origin ? origin.left + origin.width / 2 - box.left : box.width / 2;
+	const y = origin ? origin.top + origin.height / 2 - box.top : box.height / 2;
+	return Math.ceil(Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)));
+}
+
+/** The paint shape: the resting look is the CSS one. `to` is the end radius. */
+export function paintParams(preset: RevealPreset, at: string, to: string): PlayParams {
 	return {
-		keyframes: (read) => preset.keyframes(read, at),
+		keyframes: (read) => preset.keyframes(read, at, to),
 		durationToken: preset.durationToken,
 		easing: preset.easing,
 		fill: 'backwards'
@@ -125,17 +133,19 @@ export function inkParams(preset: RevealPreset, ink: Ink): PlayParams {
 
 /**
  * Plays the paint on the layer and the ink on its box (the parent), once, on mount. The origin
- * is the box's `[data-paint-origin]`, else its center. No `update`: a new prop never replays it.
+ * is the box's `[data-paint-origin]`, else its center. A layer with no parent plays nothing. No `update`: a new prop never replays it.
  */
 export function paint(node: HTMLElement, { preset, ink }: { preset: RevealPreset; ink: Ink }) {
 	registerInkRoles();
 	const box = node.parentElement;
-	const origin = box?.querySelector('[data-paint-origin]');
-	const at = box
-		? originAt(box.getBoundingClientRect(), origin?.getBoundingClientRect() ?? null)
-		: '50% 50%';
-	const shape = play(node, paintParams(preset, at));
-	const texts = box ? play(box, inkParams(preset, ink)) : undefined;
+	if (!box) return { destroy() {} };
+	const origin = box.querySelector('[data-paint-origin]');
+	const boxRect = box.getBoundingClientRect();
+	const originRect = origin?.getBoundingClientRect() ?? null;
+	const at = originAt(boxRect, originRect);
+	const to = `${farthestCorner(boxRect, originRect)}px`;
+	const shape = play(node, paintParams(preset, at, to));
+	const texts = play(box, inkParams(preset, ink));
 	return {
 		destroy() {
 			shape?.destroy();
