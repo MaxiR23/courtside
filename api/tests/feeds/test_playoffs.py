@@ -17,6 +17,7 @@
 # What is covered:
 # - A valid feed is accepted and an invalid one is rejected
 # - Happy path, edge cases (null optionals) and error cases of each validator
+# - The champion's identity colors and ink (ADR 0089) are accepted as colors, a null secondary or null, a bad or missing primary is rejected, and a stored feed without them reads null
 #
 # Run with: cd api && .venv/bin/python -m pytest tests/feeds/test_playoffs.py
 #
@@ -772,6 +773,7 @@ def test_accepts_the_resolved_colors_or_nulls_and_reads_a_stored_feed_without_th
     assert stored.champion is not None and stored.awards is not None
     assert stored.champion.accent is None
     assert stored.champion.ink is None
+    assert stored.champion.colors is None
     assert stored.bracket[0].accent is None
     assert stored.awards[0].winners[0].accent is None
 
@@ -845,6 +847,44 @@ def test_accepts_the_champion_ink_or_null(ink: str | None) -> None:
 
     assert parsed.champion is not None
     assert parsed.champion.ink == (None if ink is None else Ink(ink))
+
+
+@pytest.mark.parametrize(
+    "colors",
+    [
+        {"primary": "#1d4e89", "secondary": "#f2c14e"},
+        {"primary": "#1d4e89", "secondary": None},
+        None,
+    ],
+)
+def test_accepts_the_champion_colors_or_null(
+    colors: dict[str, str | None] | None,
+) -> None:
+    feed = complete_feed()
+    feed["champion"]["colors"] = colors
+
+    parsed = PlayoffsFeed.model_validate(feed)
+
+    assert parsed.champion is not None
+    assert (
+        parsed.champion.colors is None
+        if colors is None
+        else parsed.champion.colors is not None
+        and parsed.champion.colors.model_dump() == colors
+    )
+
+
+@pytest.mark.parametrize(
+    "colors", [{"primary": "blue", "secondary": None}, {"secondary": "#f2c14e"}]
+)
+def test_rejects_champion_colors_with_a_bad_or_missing_primary(
+    colors: dict[str, str],
+) -> None:
+    feed = complete_feed()
+    feed["champion"]["colors"] = colors
+
+    with pytest.raises(ValidationError):
+        PlayoffsFeed.model_validate(feed)
 
 
 def test_rejects_a_champion_ink_that_is_not_light_or_dark() -> None:

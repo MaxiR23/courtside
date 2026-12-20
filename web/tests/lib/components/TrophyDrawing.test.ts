@@ -4,7 +4,9 @@
 //
 // Tested:
 // - One svg with role img and the title as its accessible name
-// - Lines only: no text element, no fill, no shapes other than lines
+// - A viewBox of 20 by 41 and three stroked elements: a ball, a column and a base
+// - Lines only: no text element, no fill, no shapes other than paths and polylines
+// - The stroke override sets --trophy-stroke, and nothing is set without it
 // - Every drawn element keeps a constant stroke width
 //
 // What is covered:
@@ -29,15 +31,34 @@ describe('TrophyDrawing', () => {
 	it('holds only lines: no text element and no fill attribute', () => {
 		const { container } = render(TrophyDrawing, { props: { title: 'x' } });
 		expect(container.querySelector('text')).toBeNull();
-		const drawn = [...container.querySelectorAll('path, line, polyline')];
-		expect(drawn.length).toBeGreaterThan(5);
+		const drawn = [...container.querySelectorAll('path, polyline')];
+		expect(drawn).toHaveLength(3);
 		for (const element of drawn) expect(element.hasAttribute('fill')).toBe(false);
 		expect(container.querySelector('circle, rect, polygon, ellipse, image')).toBeNull();
 	});
 
+	it('draws in a 20 by 41 box with no construction line', () => {
+		const { container } = render(TrophyDrawing, { props: { title: 'x' } });
+		expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 41');
+		expect(container.querySelector('line, .thin')).toBeNull();
+	});
+
+	it('sets the stroke custom property only when given', () => {
+		const painted = render(TrophyDrawing, {
+			props: { title: 'x', stroke: 'var(--ink-accent-light)' }
+		});
+		expect(painted.container.querySelector('svg')?.style.getPropertyValue('--trophy-stroke')).toBe(
+			'var(--ink-accent-light)'
+		);
+		const plain = render(TrophyDrawing, { props: { title: 'x' } });
+		expect(plain.container.querySelector('svg')?.style.getPropertyValue('--trophy-stroke')).toBe(
+			''
+		);
+	});
+
 	it('gives every drawn element a non-scaling stroke', () => {
 		const { container } = render(TrophyDrawing, { props: { title: 'x' } });
-		for (const element of container.querySelectorAll('path, line, polyline')) {
+		for (const element of container.querySelectorAll('path, polyline')) {
 			expect(element.getAttribute('vector-effect')).toBe('non-scaling-stroke');
 		}
 	});

@@ -3,6 +3,10 @@
 // Tests for the champion paint reveal.
 //
 // Tested:
+// - curtainReveal sweeps from the from token to the to token whatever the origin and radius, over the curtain duration, ease and lead tokens
+// - paintParams and inkParams carry a given delay token and none without one
+// - paint with the edge layer plays only its shape with no delay; with the main layer shape and ink after the lead; a single layer no delay
+// - INK_TAG reads the ink roles
 // - circleReveal grows a circle from the from token to the given radius at the origin, over the circle duration and easing tokens
 // - originAt gives the origin's center relative to the box, and the box center without an origin
 // - farthestCorner gives the distance to the farthest box corner from the origin center (box center without one), rounded up, 0 for an empty box
@@ -22,7 +26,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
 	circleReveal,
+	curtainReveal,
 	farthestCorner,
+	INK_TAG,
 	inkParams,
 	inkStyle,
 	INK_ROLES,
@@ -35,7 +41,12 @@ import {
 const tokens: Record<string, string> = {
 	'--paint-circle-duration': '1.8s',
 	'--paint-circle-ease': 'linear',
-	'--paint-circle-from': '0%'
+	'--paint-circle-from': '0%',
+	'--paint-curtain-duration': '1.3s',
+	'--paint-curtain-lead': '140ms',
+	'--paint-curtain-ease': 'linear',
+	'--paint-curtain-from': 'polygon(1)',
+	'--paint-curtain-to': 'polygon(2)'
 };
 for (const r of INK_ROLES) {
 	if (r.from) tokens[r.from] = `from(${r.from})`;
@@ -88,6 +99,40 @@ describe('circleReveal', () => {
 		]);
 		expect(circleReveal.durationToken).toBe('--paint-circle-duration');
 		expect(circleReveal.easing).toBe('--paint-circle-ease');
+	});
+});
+
+describe('curtainReveal', () => {
+	it('sweeps from the from token to the to token, whatever the origin and radius', () => {
+		const expected = [{ clipPath: 'polygon(1)' }, { clipPath: 'polygon(2)' }];
+		expect(curtainReveal.keyframes(read, '1px 2px', '9px')).toEqual(expected);
+		expect(curtainReveal.keyframes(read, '50% 50%', '400px')).toEqual(expected);
+		expect(curtainReveal.durationToken).toBe('--paint-curtain-duration');
+		expect(curtainReveal.easing).toBe('--paint-curtain-ease');
+		expect(curtainReveal.leadToken).toBe('--paint-curtain-lead');
+	});
+
+	it('has no lead on the circle', () => {
+		expect(circleReveal.leadToken).toBeUndefined();
+	});
+});
+
+describe('INK_TAG', () => {
+	it('reads the ink roles', () => {
+		expect(INK_TAG).toEqual({ borderColor: 'var(--ink-accent)', color: 'var(--ink-accent-light)' });
+	});
+});
+
+describe('delay tokens', () => {
+	it('are carried when given and absent without one', () => {
+		expect(paintParams(curtainReveal, 'x', 'y', '--paint-curtain-lead').delayToken).toBe(
+			'--paint-curtain-lead'
+		);
+		expect(inkParams(curtainReveal, 'dark', '--paint-curtain-lead').delayToken).toBe(
+			'--paint-curtain-lead'
+		);
+		expect(paintParams(curtainReveal, 'x', 'y').delayToken).toBeUndefined();
+		expect(inkParams(curtainReveal, 'dark').delayToken).toBeUndefined();
 	});
 });
 
@@ -219,6 +264,50 @@ describe('paint', () => {
 		];
 		expect(boxCall[0][1]['--ink-text']).toBe('light(--paint-ink-light)');
 		expect(boxCall[1].duration).toBe(1800);
+	});
+
+	it('plays only the shape of an edge layer, with no delay', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(false);
+		paint(layer, { preset: curtainReveal, ink: 'dark', layer: 'edge' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[0][0].clipPath).toBe('polygon(1)');
+		expect(call[1].delay).toBe(0);
+		expect(call[1].duration).toBe(1300);
+		expect(box.animate).not.toHaveBeenCalled();
+	});
+
+	it('plays the shape and the ink of a main layer after the lead', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(false);
+		paint(layer, { preset: curtainReveal, ink: 'dark', layer: 'main' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		const boxCall = (box.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[1].delay).toBe(140);
+		expect(call[1].duration).toBe(1300);
+		expect(boxCall[1].delay).toBe(140);
+		expect(boxCall[1].duration).toBe(1300);
+	});
+
+	it('plays a single layer with no delay', () => {
+		reducedMotion(false);
+		const { layer, box } = setup(false);
+		paint(layer, { preset: circleReveal, ink: 'dark' });
+		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(call[1].delay).toBe(0);
+		expect((box.animate as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(1);
 	});
 
 	it('grows from the box center without an origin', () => {

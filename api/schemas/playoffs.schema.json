@@ -173,6 +173,17 @@
             }
           ],
           "default": null
+        },
+        "colors": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TeamColors"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -182,7 +193,8 @@
         "firstDate",
         "lastDate",
         "accent",
-        "ink"
+        "ink",
+        "colors"
       ],
       "title": "Champion",
       "type": "object"

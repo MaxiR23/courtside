@@ -294,6 +294,13 @@ function stateLine(feed: PlayoffsFeed): string {
 	}
 }
 
+// The champion's paint (ADR 0089): the served identity colors and ink, for a team that is
+// not historical. Never the build's team.colors, so the paint and the ink share their colors.
+const heroFill = (champion: Champion): ChampionHeroView['fill'] =>
+	!champion.team.historical && champion.colors != null && champion.ink != null
+		? { color: champion.colors.primary, edge: champion.colors.secondary, ink: champion.ink }
+		: null;
+
 function heroView(champion: Champion, finals: Series | undefined): ChampionHeroView {
 	const year = feedDate(champion.lastDate, { year: 'numeric' });
 	const mark = teamMark(champion.team);
@@ -341,7 +348,8 @@ function heroView(champion: Champion, finals: Series | undefined): ChampionHeroV
 			dates: dateRange(champion.firstDate, champion.lastDate)
 		}),
 		accent: champion.accent ?? null,
-		games
+		games,
+		fill: heroFill(champion)
 	};
 }
 

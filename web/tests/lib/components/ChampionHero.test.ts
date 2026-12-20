@@ -18,6 +18,7 @@
 // - The label row is the first line on both layouts and the header carries mobile
 // - The band holds the label row and the strip, and the after rows come after the band
 // - The art is before the copy on mobile and in the right column on desktop
+// - The champion paint (ADR 0089, 0091): edge layer then paint layer, one layer without a secondary, the ink roles of both inks, no glow, the logo in the shared disc on both layouts, the painted desktop geometry and none on mobile, the inked label row, copy and strip, tags and trophy; played once on mount (3 animations), not under reduced motion; without a fill the hero is as today
 //
 // What is covered:
 // - Each state the hero shows, drawn from props with no fetch
@@ -43,7 +44,14 @@ const STANDINGS = '/standings' as ResolvedPathname;
 const teamHref = (code: string) => `/team/${code.toLowerCase()}` as ResolvedPathname;
 
 // The complete fixture with scores: the champion QXA wins G1, G2, G4, G5 and loses G3.
-const hero = (games = 5, accent: string | null = '#1d4e89'): ChampionHeroView => {
+const hero = (
+	games = 5,
+	accent: string | null = '#1d4e89',
+	paint: {
+		colors: { primary: string; secondary: string | null };
+		ink: 'light' | 'dark';
+	} | null = null
+): ChampionHeroView => {
 	const feed = JSON.parse(
 		readFileSync(join(__dirname, '..', 'feed', 'fixtures', 'playoffs-complete.json'), 'utf8')
 	) as PlayoffsFeed;
@@ -69,6 +77,10 @@ const hero = (games = 5, accent: string | null = '#1d4e89'): ChampionHeroView =>
 		feed.champion!.losses = 3;
 	}
 	feed.champion!.accent = accent;
+	if (paint) {
+		feed.champion!.colors = paint.colors;
+		feed.champion!.ink = paint.ink;
+	}
 	return toPlayoffsView(feed, null).header.hero!;
 };
 const show = (
@@ -388,5 +400,200 @@ describe('ChampionHero first row lines', () => {
 		a.unmount();
 		const b = show({ layout: 'desktop' });
 		expect(b.container.querySelector('header')?.classList.contains('mobile')).toBe(false);
+	});
+});
+
+describe('ChampionHero champion paint (ADR 0089, 0091)', () => {
+	const both = { primary: '#0077c0', secondary: '#c4ced4' };
+	const painted = (
+		ink: 'light' | 'dark' = 'light',
+		colors: { primary: string; secondary: string | null } = both
+	) => hero(5, '#1d4e89', { colors, ink });
+	const source = readFileSync(
+		join(__dirname, '..', '..', '..', 'src', 'lib', 'components', 'ChampionHero.svelte'),
+		'utf8'
+	);
+	const style = source.slice(source.indexOf('<style>'));
+	const rule = (selector: string) =>
+		(
+			new RegExp(
+				'\\n\\t' + selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\{([^}]*)\\}'
+			).exec(style)?.[1] ?? ''
+		).replace(/\s+/g, ' ');
+	const proto = HTMLElement.prototype as { animate?: unknown };
+	const tokens: Record<string, string> = {
+		'--paint-curtain-duration': '1.3s',
+		'--paint-curtain-lead': '140ms',
+		'--paint-curtain-ease': 'linear',
+		'--paint-curtain-from': 'polygon(0 0, 0 0, 0 1px)',
+		'--paint-curtain-to': 'polygon(0 0, 1px 0, 0 1px)'
+	};
+
+	beforeEach(() => {
+		for (const [name, value] of Object.entries(tokens)) {
+			document.documentElement.style.setProperty(name, value);
+		}
+	});
+
+	afterEach(() => {
+		delete proto.animate;
+		document.documentElement.removeAttribute('style');
+	});
+
+	it('paints the header: the edge layer, then the paint, the ink roles and the inked nav', () => {
+		const { container } = show({ view: painted('dark') });
+		const header = container.querySelector('header') as HTMLElement;
+		const edge = header.children[0] as HTMLElement;
+		const paint = header.children[1] as HTMLElement;
+		expect(edge.classList.contains('paint')).toBe(true);
+		expect(edge.style.backgroundColor).toBe('rgb(196, 206, 212)');
+		expect(paint.classList.contains('paint')).toBe(true);
+		expect(paint.style.backgroundColor).toBe('rgb(0, 119, 192)');
+		expect(header.style.getPropertyValue('--ink-text')).toBe('var(--paint-ink-dark)');
+		expect(container.querySelector('nav.nav-row.inked')).toBeTruthy();
+	});
+
+	it('holds the light roles for a light ink', () => {
+		const { container } = show({ view: painted('light') });
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--ink-text')).toBe('var(--paint-ink-light)');
+	});
+
+	it('draws one layer without a secondary', () => {
+		const { container } = show({ view: painted('light', { primary: '#0077c0', secondary: null }) });
+		expect(container.querySelectorAll('header > .paint')).toHaveLength(1);
+	});
+
+	it('draws the logo in the shared disc on desktop, with no glow and the painted geometry', () => {
+		const { container } = show({ view: painted() });
+		expect(container.querySelector('.glow')).toBeNull();
+		expect(container.querySelector('.ringed')).toBeNull();
+		const disc = container.querySelector('.art.painted .logo.in-disc .disc') as HTMLElement;
+		expect(disc.style.backgroundColor).toBe('rgb(0, 119, 192)');
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--page-header-nav-top')).toBe(
+			'var(--playoffs-hero-nav-top)'
+		);
+		expect(header.style.getPropertyValue('--page-header-first-line-offset')).toBe(
+			'var(--playoffs-hero-first-line-offset)'
+		);
+		expect(header.style.getPropertyValue('--page-header-gap')).toBe(
+			'var(--playoffs-hero-gap-painted)'
+		);
+	});
+
+	it('draws the disc on mobile and keeps the page header geometry', () => {
+		const { container } = show({ view: painted(), layout: 'mobile' });
+		expect(container.querySelector('.art.mobile.painted .logo.in-disc .disc')).toBeTruthy();
+		expect(container.querySelector('.glow')).toBeNull();
+		const header = container.querySelector('header') as HTMLElement;
+		expect(header.style.getPropertyValue('--page-header-nav-top')).toBe('');
+		expect(header.style.getPropertyValue('--page-header-first-line-offset')).toBe('');
+		expect(header.style.getPropertyValue('--page-header-gap')).toBe('');
+	});
+
+	it('places the painted desktop disc, title, state line and strip with tokens', () => {
+		expect(rule('.logo.in-disc')).toContain('filter: none');
+		expect(rule('.art.painted:not(.mobile)')).toContain(
+			'margin-top: var(--playoffs-hero-disc-top)'
+		);
+		expect(rule('.art.painted:not(.mobile)')).toContain(
+			'margin-bottom: var(--playoffs-hero-disc-bottom)'
+		);
+		expect(rule('.art.painted:not(.mobile)')).toContain(
+			'margin-inline-end: var(--playoffs-hero-disc-right)'
+		);
+		expect(rule('.art.painted:not(.mobile) .logo.in-disc')).toContain(
+			'width: min(100%, var(--playoffs-hero-disc-size))'
+		);
+		expect(rule('.inked h1:not(.mobile)')).toContain(
+			'font-size: var(--playoffs-hero-title-size-painted)'
+		);
+		expect(rule('.inked h1:not(.mobile)')).toContain(
+			'line-height: var(--playoffs-hero-title-leading-painted)'
+		);
+		expect(rule('.inked .state-line')).toContain('font-size: var(--caption-size)');
+		expect(rule('.inked .state-line')).toContain(
+			'letter-spacing: var(--playoffs-hero-state-tracking)'
+		);
+		expect(rule('.inked .state-line')).toContain('text-transform: uppercase');
+		expect(rule('.strip.inked:not(.mobile)')).toContain(
+			'column-gap: var(--playoffs-hero-strip-gap-painted)'
+		);
+		expect(rule('.strip.inked:not(.mobile) .score')).toContain(
+			'font-size: var(--playoffs-hero-strip-score-size-painted)'
+		);
+	});
+
+	it('inks the label row, the copy and the strip, and their rules read the roles', () => {
+		const { container } = show({ view: painted() });
+		expect(container.querySelector('.label-row.inked')).toBeTruthy();
+		expect(container.querySelector('.copy.inked')).toBeTruthy();
+		expect(container.querySelector('.strip.inked')).toBeTruthy();
+		expect(rule('.inked .label')).toContain('color: var(--ink-accent-light)');
+		expect(rule('.inked .state-line')).toContain('color: var(--ink-muted)');
+		expect(rule('.inked .subline')).toContain('color: var(--ink-muted)');
+		expect(rule('.inked h1')).toContain('color: var(--ink-text)');
+		expect(rule('.strip.inked')).toContain('border-top-color: var(--ink-rule)');
+		expect(rule('.inked .n')).toContain('color: var(--ink-muted)');
+		expect(rule('.inked .score')).toContain('color: var(--ink-text)');
+		expect(rule('.inked .loss .score')).toContain('color: var(--ink-faint)');
+		expect(rule('.score')).toContain('font-weight: var(--font-weight-semibold)');
+	});
+
+	it('inks the strip group when it is not a link', () => {
+		const { container } = show({ view: painted(), linkSeries: false });
+		expect(container.querySelector('div.strip.inked')).toBeTruthy();
+	});
+
+	it('gives the current tag and the past tag the ink and the trophy its stroke', () => {
+		const current = show({ view: painted() });
+		const tag = current.container.querySelector('.state-group .tag') as HTMLElement;
+		expect(tag.style.getPropertyValue('--tag-border')).toBe('var(--ink-accent)');
+		expect(tag.style.getPropertyValue('--tag-color')).toBe('var(--ink-accent-light)');
+		const svg = current.container.querySelector('.trophy svg') as SVGElement;
+		expect(svg.style.getPropertyValue('--trophy-stroke')).toBe('var(--ink-accent-light)');
+		current.unmount();
+		const past = show({ view: painted(), tag: 'Season 2004-05' });
+		const pastTag = screen.getByText('Season 2004-05');
+		expect(pastTag.style.getPropertyValue('--tag-border')).toBe('var(--ink-accent)');
+		expect(pastTag.style.getPropertyValue('--tag-color')).toBe('var(--ink-accent-light)');
+		past.unmount();
+	});
+
+	it('plays the reveal once on mount: the edge shape, the paint shape and the ink', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		const first = show({ view: painted() });
+		expect(animate).toHaveBeenCalledTimes(3);
+		first.unmount();
+	});
+
+	it('draws both layers and plays nothing under reduced motion', () => {
+		motion(true);
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		const { container } = show({ view: painted() });
+		expect(animate).not.toHaveBeenCalled();
+		expect(container.querySelectorAll('header > .paint')).toHaveLength(2);
+	});
+
+	it('is the hero as today without a fill', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		const { container } = show();
+		const header = container.querySelector('header') as HTMLElement;
+		expect(container.querySelector('.paint')).toBeNull();
+		expect(header.getAttribute('style') ?? '').not.toContain('--ink-');
+		expect(header.getAttribute('style') ?? '').not.toContain('--page-header-nav-top');
+		expect(container.querySelector('.glow')).toBeTruthy();
+		expect(container.querySelector('.logo .team-monogram')).not.toBeNull();
+		expect(container.querySelector('.in-disc, .disc, .painted, .inked')).toBeNull();
+		expect(container.querySelector('nav.nav-row.inked')).toBeNull();
+		const tag = container.querySelector('.state-group .tag') as HTMLElement;
+		expect(tag.style.getPropertyValue('--tag-border')).toBe('');
+		const svg = container.querySelector('.trophy svg') as SVGElement;
+		expect(svg.getAttribute('style')).toBeNull();
+		expect(animate).not.toHaveBeenCalled();
 	});
 });

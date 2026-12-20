@@ -331,7 +331,7 @@ The handoff ("Home — No games today") is a reference, not a spec. Where it dif
 | List entrance | When the list first scrolls into view, and on every day change, the cards stagger in: from opacity 0 and translateY(18px), 600ms each, 70ms apart |
 | Highlight card | Hover drops opacity to .92. Clicking replaces the thumbnail with the autoplaying player. Closing the card stops playback |
 | Spoiler-free mode | Optional setting. Final scores stay hidden and the card shows "Tap to reveal" until it is expanded |
-| Champion paint reveal | A circle from the champion logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once |
+| Champion paint reveal | A circle from the champion logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time. Under reduced motion the painted header shows at once; the Finals champion hero uses the curtain of `docs/design-playoffs.md` |
 | Skeleton shimmer | Opacity 1 to .5 and back over 1.6s, ease-in-out, looping, while the first feed loads. Off under reduced motion |
 | Focus | `:focus-visible` gets a 2px accent outline with a 2px offset. Never the browser default |
 

@@ -72,6 +72,7 @@ Reference pairs (away at home), used as the tests of the backend:
 |---|---|---|
 | `--ink-text` | `--color-ink` | the ink |
 | `--ink-muted` | `--color-muted` | the ink at 84% |
+| `--ink-faint` | `--color-muted` | the ink at 80% (light ink) or 70% (dark ink) |
 | `--ink-accent` | `--color-accent` | the ink |
 | `--ink-accent-light` | `--color-accent-light` | the ink |
 | `--ink-rule` | `--color-divider` | the ink at 18% |
@@ -79,7 +80,7 @@ Reference pairs (away at home), used as the tests of the backend:
 
 - **Logo disc** (ADR 0090): the logo sits centered in a round disc filled with the paint color, with a ring in the ink (6px, 5px on mobile) and a soft drop shadow (`0 30px 50px` at 35%, spread 6px at every width); the logo has no outline. The logo is a centered square of 70.71% of the disc (212px desktop, 106px mobile), never clipped. On desktop the disc's box is 300px, 125px below the first line, 112px above the timeline and 107px from the right edge.
 - **Nav**: the links, the current underline, the search trigger, the menu button and the brand mark (a one-color mask of `/logo-mark.svg`) follow the ink. The nav dropdown and the season selector keep their own surfaces and colors.
-- **Reveal**: a circle grows from the logo center over the header, ending at the header's farthest corner from the logo, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
+- **Reveal**: a circle grows from the logo center over the header on the Cup (a diagonal curtain on the Finals champion hero, ease `linear` through its alias, see `docs/design-playoffs.md`), ending at the header's farthest corner from the logo, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
 - The glow and the outline text are not drawn; the champion bar's primary half is drawn in `--color-bg`.
 
 ## Home hero
@@ -285,6 +286,7 @@ The champion paint tokens (ADR 0089), all in `tokens.css`:
 |---|---|
 | `--paint-ink-light`, `--paint-ink-dark` | `--color-ink`, `--color-bg` |
 | `--paint-ink-light-muted`, `--paint-ink-dark-muted` | the ink at 84% |
+| `--paint-ink-light-faint`, `--paint-ink-dark-faint` | the ink at 80% (light ink), the ink at 70% (dark ink) |
 | `--paint-ink-light-rule`, `--paint-ink-dark-rule` | the ink at 18% |
 | `--paint-ink-light-ring`, `--paint-ink-dark-ring` | the ink |
 | `--paint-ring-width`, `--paint-ring-width-mobile` | 6px, 5px |
@@ -293,6 +295,9 @@ The champion paint tokens (ADR 0089), all in `tokens.css`:
 | `--paint-bar-primary` | `var(--color-bg)` |
 | `--paint-circle-duration`, `--paint-circle-ease` | 1.8s, `linear` |
 | `--paint-circle-from` | 0% |
+| `--paint-curtain-duration`, `--paint-curtain-lead` | 1.3s, 140ms |
+| `--paint-curtain-ease` | `var(--paint-circle-ease)` (`linear`) |
+| `--paint-curtain-from`, `--paint-curtain-to` | `polygon(130% 0, 130% 0, 110% 100%, 110% 100%)`, `polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)` |
 | `--brand-mark-mask` | `url('/logo-mark.svg')` |
 
 ## Strings
@@ -325,7 +330,7 @@ Keys are camelCase. Nullable fields are always present and `null` when absent. T
 - Playoffs: `Series.accent` (`top`, `bottom`), `Champion.accent`, and `AwardWinner.accent` on the winners of `finals_mvp`, `east_finals_mvp` and `west_finals_mvp` only.
 - Finals: `FinalsMvp.accent`.
 - Cup: `BracketSlot.accent` (`top`, `bottom`), `championAccent` and `defendingChampionAccent`.
-- Champion ink ([ADR 0089](adr/0089-champion-paint.md)): `CupFeed.championInk` and `Champion.ink`, `light` or `dark`, by the ink rule of "Champion paint"; `null` without a champion or colors. Added when served, never stored.
+- Champion ink ([ADR 0089](adr/0089-champion-paint.md)): `CupFeed.championInk` and `Champion.ink`, `light` or `dark`, by the ink rule of "Champion paint"; `null` without a champion or colors. Added when served, never stored. The playoffs `Champion.colors` serves the identity colors the ink comes from (the Finals hero paint), added when served, never stored.
 - A value is `null` for a side with no team, a guest, a historical side, a code with no identity or a renamed plain code; `/web` draws `null` with the neutral accent `#749dc4`.
 
 ### Home feed hero game

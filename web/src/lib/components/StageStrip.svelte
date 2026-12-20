@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { RowLayout } from '#lib/schedule/types.ts';
+	import type { Ink } from '#lib/hero/reveal.ts';
 	import Kicker from '#lib/components/Kicker.svelte';
 
 	type Stage = {
@@ -10,12 +11,22 @@
 		statusLabel: string;
 	};
 
-	type Props = { stages: Stage[]; layout: RowLayout; columns?: 4 | 5 };
+	type Props = {
+		stages: Stage[];
+		layout: RowLayout;
+		columns?: 4 | 5;
+		ink?: Ink | null; // a painted header (ADR 0089): the rules and texts read the ink roles; null: as today
+	};
 
-	let { stages, layout, columns = 4 }: Props = $props();
+	let { stages, layout, columns = 4, ink = null }: Props = $props();
 </script>
 
-<ol class="stage-strip" class:mobile={layout === 'mobile'} class:five={columns === 5}>
+<ol
+	class="stage-strip"
+	class:mobile={layout === 'mobile'}
+	class:five={columns === 5}
+	class:inked={ink != null}
+>
 	{#each stages as stage (stage.key)}
 		<li
 			class="stage"
@@ -84,5 +95,27 @@
 
 	.current .status {
 		color: var(--color-accent-light);
+	}
+
+	.inked .stage {
+		border-top-color: var(--ink-rule);
+	}
+
+	.inked .stage.current,
+	.inked .stage.done {
+		border-top-color: var(--ink-accent);
+	}
+
+	.inked .label {
+		color: var(--ink-text);
+	}
+
+	.inked .dates,
+	.inked .status {
+		color: var(--ink-muted);
+	}
+
+	.inked .current .status {
+		color: var(--ink-accent-light);
 	}
 </style>

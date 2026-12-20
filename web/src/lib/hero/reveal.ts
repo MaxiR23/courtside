@@ -1,6 +1,6 @@
 // Champion paint reveal (ADR 0089): the one reveal of a painted header. A layer filled with
-// the champion's color grows over the header box, from the origin to the box's farthest corner
-// from it, and the texts, tags, rules and nav of that
+// the champion's color grows over the header box (a circle from the origin to the box's farthest
+// corner on the Cup, a diagonal curtain on the Finals champion hero, one preset each), and the texts, tags, rules and nav of that
 // box move from their current colors to the ink while it does. The CSS holds the final
 // look; the animations only run on mount, and not at all under reduced motion.
 //
@@ -14,7 +14,16 @@ export type RevealPreset = {
 	durationToken: string;
 	easing: string; // a token name
 	keyframes: (read: TokenReader, at: string, to: string) => Keyframe[];
+	leadToken?: string; // a two-layer preset: how long after its edge layer the paint layer starts
 };
+
+export type PaintLayer = 'single' | 'edge' | 'main'; // single: one layer; edge: the leading layer, shape only; main: the paint behind an edge, shape and ink after the lead
+
+/** The tag colors on a painted box. */
+export const INK_TAG = {
+	borderColor: 'var(--ink-accent)',
+	color: 'var(--ink-accent-light)'
+} as const;
 
 export const circleReveal: RevealPreset = {
 	durationToken: '--paint-circle-duration',
@@ -22,6 +31,16 @@ export const circleReveal: RevealPreset = {
 	keyframes: (read, at, to) => [
 		{ clipPath: `circle(${read('--paint-circle-from')} at ${at})` },
 		{ clipPath: `circle(${to} at ${at})` }
+	]
+};
+
+export const curtainReveal: RevealPreset = {
+	durationToken: '--paint-curtain-duration',
+	easing: '--paint-curtain-ease',
+	leadToken: '--paint-curtain-lead',
+	keyframes: (read) => [
+		{ clipPath: read('--paint-curtain-from') },
+		{ clipPath: read('--paint-curtain-to') }
 	]
 };
 
@@ -40,6 +59,12 @@ export const INK_ROLES: readonly InkRole[] = [
 		from: '--color-muted',
 		light: '--paint-ink-light-muted',
 		dark: '--paint-ink-dark-muted'
+	},
+	{
+		name: '--ink-faint',
+		from: '--color-muted',
+		light: '--paint-ink-light-faint',
+		dark: '--paint-ink-dark-faint'
 	},
 	{
 		name: '--ink-accent',
@@ -109,17 +134,23 @@ export function farthestCorner(box: DOMRectReadOnly, origin: DOMRectReadOnly | n
 }
 
 /** The paint shape: the resting look is the CSS one. `to` is the end radius. */
-export function paintParams(preset: RevealPreset, at: string, to: string): PlayParams {
+export function paintParams(
+	preset: RevealPreset,
+	at: string,
+	to: string,
+	delayToken?: string
+): PlayParams {
 	return {
 		keyframes: (read) => preset.keyframes(read, at, to),
 		durationToken: preset.durationToken,
 		easing: preset.easing,
-		fill: 'backwards'
+		fill: 'backwards',
+		delayToken
 	};
 }
 
 /** The ink roles, from their current colors to the ink, over the preset's own time. */
-export function inkParams(preset: RevealPreset, ink: Ink): PlayParams {
+export function inkParams(preset: RevealPreset, ink: Ink, delayToken?: string): PlayParams {
 	return {
 		keyframes: (read) => [
 			Object.fromEntries(INK_ROLES.map((r) => [r.name, r.from ? read(r.from) : 'transparent'])),
@@ -127,15 +158,19 @@ export function inkParams(preset: RevealPreset, ink: Ink): PlayParams {
 		],
 		durationToken: preset.durationToken,
 		easing: preset.easing,
-		fill: 'backwards'
+		fill: 'backwards',
+		delayToken
 	};
 }
 
 /**
  * Plays the paint on the layer and the ink on its box (the parent), once, on mount. The origin
- * is the box's `[data-paint-origin]`, else its center. A layer with no parent plays nothing. No `update`: a new prop never replays it.
+ * is the box's `[data-paint-origin]`, else its center. A layer with no parent plays nothing. An `edge` layer plays its shape only; a `main` layer starts after the preset's lead. No `update`: a new prop never replays it.
  */
-export function paint(node: HTMLElement, { preset, ink }: { preset: RevealPreset; ink: Ink }) {
+export function paint(
+	node: HTMLElement,
+	{ preset, ink, layer = 'single' }: { preset: RevealPreset; ink: Ink; layer?: PaintLayer }
+) {
 	registerInkRoles();
 	const box = node.parentElement;
 	if (!box) return { destroy() {} };
@@ -144,8 +179,9 @@ export function paint(node: HTMLElement, { preset, ink }: { preset: RevealPreset
 	const originRect = origin?.getBoundingClientRect() ?? null;
 	const at = originAt(boxRect, originRect);
 	const to = `${farthestCorner(boxRect, originRect)}px`;
-	const shape = play(node, paintParams(preset, at, to));
-	const texts = play(box, inkParams(preset, ink));
+	const delay = layer === 'main' ? preset.leadToken : undefined;
+	const shape = play(node, paintParams(preset, at, to, delay));
+	const texts = layer !== 'edge' ? play(box, inkParams(preset, ink, delay)) : undefined;
 	return {
 		destroy() {
 			shape?.destroy();

@@ -695,6 +695,7 @@
 				name: owls.name,
 				subline: 'Won the series 4–1 over Summit · Jun 4 – Jun 19',
 				accent: null,
+				fill: null,
 				games: [
 					{ key: 'f1', label: 'G1', score: '105–95', win: true, spoken: 'Game 1, 105–95, won' },
 					{ key: 'f2', label: 'G2', score: '98–101', win: false, spoken: 'Game 2, 98–101, lost' }

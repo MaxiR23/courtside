@@ -5,6 +5,7 @@
 // Tested:
 // - Draws an aria-hidden layer filled with the color
 // - Plays the reveal on the layer and the ink on its parent once on mount, with the same duration
+// - With an edge and a lead preset, draws the edge layer first and plays three animations (edge shape, paint shape and ink, the last two after the lead); one layer without an edge or a lead
 // - Does not play again when its props change
 // - Draws the layer with no animation under reduced motion and without animation support
 //
@@ -18,11 +19,16 @@ import { render } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import PaintReveal from '../../../src/lib/components/PaintReveal.svelte';
-import { circleReveal } from '../../../src/lib/hero/reveal';
+import { circleReveal, curtainReveal } from '../../../src/lib/hero/reveal';
 
 const proto = HTMLElement.prototype as { animate?: unknown };
 
 beforeEach(() => {
+	document.documentElement.style.setProperty('--paint-curtain-duration', '1.3s');
+	document.documentElement.style.setProperty('--paint-curtain-lead', '140ms');
+	document.documentElement.style.setProperty('--paint-curtain-ease', 'linear');
+	document.documentElement.style.setProperty('--paint-curtain-from', 'polygon(0 0, 0 0, 0 1px)');
+	document.documentElement.style.setProperty('--paint-curtain-to', 'polygon(0 0, 1px 0, 0 1px)');
 	document.documentElement.style.setProperty('--paint-circle-duration', '1.8s');
 	document.documentElement.style.setProperty('--paint-circle-ease', 'linear');
 });
@@ -34,6 +40,55 @@ afterEach(() => {
 });
 
 const props = { color: '#0077c0', ink: 'light' as const, preset: circleReveal };
+
+const curtain = { ...props, preset: curtainReveal, edge: '#c4ced4' };
+
+describe('PaintReveal with an edge', () => {
+	it('draws the edge layer first, then the paint', () => {
+		const { container } = render(PaintReveal, { props: curtain });
+		const layers = container.querySelectorAll<HTMLElement>('.paint');
+		expect(layers).toHaveLength(2);
+		expect(layers[0].style.backgroundColor).toBe('rgb(196, 206, 212)');
+		expect(layers[1].style.backgroundColor).toBe('rgb(0, 119, 192)');
+	});
+
+	it('plays the edge at once and the paint and ink after the lead, once on mount', async () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const { rerender } = render(PaintReveal, { props: curtain });
+		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
+		expect(calls).toHaveLength(3);
+		expect(calls.map((c) => c[1].delay)).toEqual([0, 140, 140]);
+		expect(calls.map((c) => c[1].duration)).toEqual([1300, 1300, 1300]);
+		await rerender({ ...curtain, color: '#fdb927', edge: '#000000' });
+		expect(animate).toHaveBeenCalledTimes(3);
+	});
+
+	it('draws both layers and plays nothing under reduced motion', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		const { container } = render(PaintReveal, { props: curtain });
+		expect(animate).not.toHaveBeenCalled();
+		expect(container.querySelectorAll('.paint')).toHaveLength(2);
+	});
+
+	it('draws one layer and plays two animations with no delay without an edge', () => {
+		const animate = vi.fn(() => ({ cancel: () => {} }));
+		proto.animate = animate;
+		vi.stubGlobal('matchMedia', () => ({ matches: false }));
+		const { container } = render(PaintReveal, { props: { ...curtain, edge: null } });
+		expect(container.querySelectorAll('.paint')).toHaveLength(1);
+		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
+		expect(calls.map((c) => c[1].delay)).toEqual([0, 0]);
+	});
+
+	it('draws one layer for a preset with no lead', () => {
+		const { container } = render(PaintReveal, { props: { ...props, edge: '#c4ced4' } });
+		expect(container.querySelectorAll('.paint')).toHaveLength(1);
+	});
+});
 
 describe('PaintReveal', () => {
 	it('draws an aria-hidden layer filled with the color', () => {

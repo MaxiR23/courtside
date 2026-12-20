@@ -354,6 +354,7 @@ export interface Champion {
 	lastDate: string;
 	accent: string | null;
 	ink: Ink | null;
+	colors: TeamColors | null;
 }
 export interface LeaderGroup {
 	category: LeaderCategory;

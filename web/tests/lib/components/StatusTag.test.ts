@@ -6,7 +6,7 @@
 // - Shows Tonight, Live now, Final, Delayed, Postponed or Canceled for each status
 // - Shows Esta noche, En vivo or Final with a Spanish browser preference
 // - The injury variant: five labels with a tone class, in English and Spanish
-// - The free text variant, with an accent option
+// - The free text variant, with an accent option and ink colors passed to its tag
 //
 // What is covered:
 // - Every status, in English and in Spanish
@@ -130,5 +130,23 @@ describe('StatusTag text variant', () => {
 	it('takes the accent look with the accent option', () => {
 		const { container } = render(StatusTag, { props: { text: 'Next', accent: true } });
 		expect(container.querySelector('.tag')?.classList.contains('accent')).toBe(true);
+	});
+});
+
+describe('StatusTag text variant ink colors', () => {
+	it('passes a border and a text color to its tag', () => {
+		render(StatusTag, {
+			props: { text: 'Now', borderColor: 'var(--ink-accent)', color: 'var(--ink-accent-light)' }
+		});
+		const tag = screen.getByText('Now');
+		expect(tag.style.getPropertyValue('--tag-border')).toBe('var(--ink-accent)');
+		expect(tag.style.getPropertyValue('--tag-color')).toBe('var(--ink-accent-light)');
+	});
+
+	it('keeps the look without them', () => {
+		render(StatusTag, { props: { text: 'Now' } });
+		const tag = screen.getByText('Now');
+		expect(tag.style.getPropertyValue('--tag-border')).toBe('');
+		expect(tag.style.getPropertyValue('--tag-color')).toBe('');
 	});
 });
