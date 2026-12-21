@@ -25,7 +25,7 @@
 # query values to a URL that may already have a query: adapters use it instead
 # of passing params.
 #
-# SEE: docs/architecture.md (Source adapters), docs/adr/0007-backend-runtime-and-data-pipeline.md, docs/source-rules.md, docs/adr/0020-source-rules.md, docs/adr/0056-paced-past-builds-and-one-edition-mvp-path.md, docs/adr/0058-bounded-past-competition-reads.md, docs/adr/0061-past-playoffs-player-identities-and-finals-mvp-averages.md, docs/adr/0062-bounded-upstream-reads-and-on-demand-builds.md
+# SEE: docs/architecture.md (Source adapters), docs/adr/0007-backend-runtime-and-data-pipeline.md, docs/source-rules.md, docs/adr/0020-source-rules.md, docs/adr/0056-paced-past-builds-and-one-edition-mvp-path.md, docs/adr/0058-bounded-past-competition-reads.md, docs/adr/0061-past-playoffs-player-identities-and-finals-mvp-averages.md, docs/adr/0062-bounded-upstream-reads-and-on-demand-builds.md, docs/adr/0094-six-reads-in-flight-per-build.md
 
 import asyncio
 import datetime as dt
@@ -99,8 +99,8 @@ PAUSE_DEFAULT = dt.timedelta(seconds=60)
 PAUSE_MAX = dt.timedelta(minutes=15)
 
 
-# Requests one budgeted build keeps in flight at once (ADR 0058).
-MAX_PAST_READS_IN_FLIGHT = 4
+# Requests one budgeted build keeps in flight at once (ADR 0094).
+MAX_PAST_READS_IN_FLIGHT = 6
 
 
 class ReadBudget:

@@ -7,7 +7,7 @@
 # Tested:
 # - A complete past item builds, and the requests that reach the network are the expected list and at most the declared READ_BUDGET
 # - Over budget, the build fails, the reason "read budget of N reached" is logged and recorded, nothing is stored and no request goes past the budget
-# - At most four requests are in flight in each build, and no build pauses
+# - At most six requests are in flight in each build, and no build pauses
 # - A 429 and a 503 stop the build with the reason "rate limited", logged and recorded, with nothing stored and no new request inside the retry window
 # - The five budgets are 5, 4, 1, 1 and 1
 # - No build sends a season names read: the names kind is wrapped, so one would count as a season team read
@@ -18,7 +18,7 @@
 #
 # Each kit keeps its fake adapters; count_reads makes every call of one send one
 # request through the client to a respx route, so the counts are the build's own
-# call plan and the budget, the limit of four and the rate-limit stop are the
+# call plan and the budget, the limit of six and the rate-limit stop are the
 # real ones. The franchise names of the team and the player are stored before the
 # count starts, as a request finds them. No test uses a real source or the real
 # clock.
@@ -299,15 +299,16 @@ async def test_over_budget_the_build_fails_logs_the_reason_stores_nothing_and_re
 
 
 @pytest.mark.anyio
-async def test_at_most_four_requests_are_in_flight_and_the_build_never_pauses(
+async def test_at_most_six_requests_are_in_flight_and_the_build_never_pauses(
     run: Run,
 ) -> None:
     await run.ready()
 
     await run.case.serve(run.kit)
 
-    assert run.recorder.peak <= 4
+    assert run.recorder.peak <= 6
     if run.case.name == "player":
+        # The player build sends 4 reads, all at once.
         assert run.recorder.peak == 4
     assert not run.sleeps
 

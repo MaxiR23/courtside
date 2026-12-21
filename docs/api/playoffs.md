@@ -221,7 +221,7 @@ the repository. The shape each must return:
 - **`SEASON_AWARDS_URL`** (`{season}`): a paged index
   `{"count", "pageIndex", "pageSize", "pageCount", "items": [{"$ref"}]}`, of which
   only `items` is read, and only its first page; then each item's link is read (1
-  hour cache), at most four at once and kept in the order of the index, an award document `{"name", "winners": [{"athlete": {"$ref"},
+  hour cache), at most six at once and kept in the order of the index, an award document `{"name", "winners": [{"athlete": {"$ref"},
   "team": {"$ref"}}]}`; `team` may be absent. A winner whose team is absent or is not a league team (an All-Star side) has no team. A missing or invalid award document
   fails the read like an invalid index, and no other document is read after it. The names
   read, compared ignoring case: `MVP`, `Defensive Player of the Year`, `Rookie of
@@ -274,7 +274,7 @@ a team with null colors.
   later days keep 30 seconds, shared with the games job; and team info, 24 hours
   ([ADR 0066](../adr/0066-cut-read-amplification-of-on-demand-builds.md)). The
   build runs under two read budgets that count reads only, 2 for the windows
-  then the day count plus 59 for the rest, with at most four reads in flight, so
+  then the day count plus 59 for the rest, with at most six reads in flight, so
   a rate-limited leaders, awards or team info read only nulls its part. A past
   build lists the first 3 leaders of each category, a current one the first 5.
 - A failed season type, standings or scoreboard day read fails the build, and so
@@ -324,12 +324,12 @@ current season.
   game details of the Finals games (7), the sides of games resolved by provider
   id first and named as the [Cup feed](cup.md) rule 1 reads a name from a
   schedule. It reads no postseason window, no bracket scoreboard day, no team
-  info, no roster and no game detail outside the Finals. At most four reads are in
+  info, no roster and no game detail outside the Finals. At most six reads are in
   flight at once, with no pause. A read past the budget, and a 429 or 503, fail
   the build with a logged reason and nothing stored.
 - The first 3 leaders of each category and up to 52 distinct award winners are
   named from their athlete object, read once through the player identity cache (kept 30
-  days, at most eight reads in flight, the other reads at four). A player whose
+  days, at most eight reads in flight, the other reads at six). A player whose
   read failed is kept with his id, the name "—" and no photo, and is read again on
   the next build; a rate limit stops the build. No leader is left out; a winner
   past the 52nd (a tie) is shown with "—" and no photo and is not read. The team of a

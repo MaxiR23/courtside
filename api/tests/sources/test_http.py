@@ -32,11 +32,11 @@
 # - Keeps the URL's own query when adding values, adds them to a URL without a query and replaces a value the URL already has
 # - A read budget counts only the requests sent: a cache hit and a joined in-flight fetch are not reads (ADR 0058)
 # - A read past the limit raises before any request, and every later read of the build raises the same stop
-# - At most four requests are in flight under a budget; without one all are in flight
+# - At most six requests are in flight under a budget; without one all are in flight
 # - A 429 and a 503 are recorded as the "rate limited" stop, and the next read sends no request
 # - within_budget re-raises a stop the build swallowed and logs the label and reason, lets other build errors through and resets the budget afterwards
 # - A budget with stop_on_rate_limit False fails a rate-limited read as an ordinary one and does not stop, and still enforces the read count (ADR 0066)
-# - Wide reads run up to the wide limit while other reads stay at four, share the four slots without a wide lane, and a rate limited wide read stops the budget (ADR 0061)
+# - Wide reads run up to the wide limit while other reads stay at six, share the six slots without a wide lane, and a rate limited wide read stops the budget (ADR 0061)
 # - At most eight requests are in flight across unbudgeted and budgeted reads (ADR 0062)
 # - A 429 or 503 pauses the client: the next read of another URL raises the paused error and sends nothing
 # - The pause lasts the Retry-After seconds or date, 60 seconds when it is missing or unreadable, and at most 15 minutes
@@ -730,7 +730,7 @@ async def test_a_read_past_the_limit_raises_before_any_request_and_so_does_every
 
 
 @pytest.mark.anyio
-async def test_at_most_four_requests_are_in_flight_under_a_budget_and_all_without_one(
+async def test_at_most_six_requests_are_in_flight_under_a_budget_and_all_without_one(
     tmp_path: Path,
 ) -> None:
     running = 0
@@ -773,7 +773,7 @@ async def test_at_most_four_requests_are_in_flight_under_a_budget_and_all_withou
                 await releasing
         return peak
 
-    assert await run(ReadBudget(20)) == MAX_PAST_READS_IN_FLIGHT == 4
+    assert await run(ReadBudget(20)) == MAX_PAST_READS_IN_FLIGHT == 6
     assert await run(None) == 8
 
 
@@ -971,19 +971,19 @@ async def peaks(tmp_path: Path, budget: ReadBudget) -> tuple[int, int, int]:
 
 
 @pytest.mark.anyio
-async def test_wide_reads_run_up_to_the_wide_limit_while_other_reads_stay_at_four(
+async def test_wide_reads_run_up_to_the_wide_limit_while_other_reads_stay_at_six(
     tmp_path: Path,
 ) -> None:
     narrow, wide, total = await peaks(tmp_path, ReadBudget(40, wide_in_flight=8))
 
     # The wide lane allows 8, but shares the 8 client slots with the narrow reads.
-    assert narrow == MAX_PAST_READS_IN_FLIGHT == 4
+    assert narrow == MAX_PAST_READS_IN_FLIGHT == 6
     assert total == MAX_REQUESTS_IN_FLIGHT == 8
     assert wide == total - narrow
 
 
 @pytest.mark.anyio
-async def test_wide_reads_without_a_wide_lane_share_the_four_slots(
+async def test_wide_reads_without_a_wide_lane_share_the_six_slots(
     tmp_path: Path,
 ) -> None:
     _, _, total = await peaks(tmp_path, ReadBudget(40))

@@ -6,7 +6,7 @@
 # Tested:
 # - A complete past season builds, and the requests that reach the network are the expected list and at most the declared READ_BUDGET; a repeated game URL is one read
 # - Over budget, the build fails, the reason "read budget of N reached" is logged and recorded, nothing is stored and no request goes past the budget
-# - At most four narrow requests are in flight in each build (and, in the playoffs build, at most eight identity reads), and no build pauses
+# - At most six narrow requests are in flight in each build (and, in the playoffs build, at most eight identity reads), and no build pauses
 # - A 429 and a 503 stop the build with the reason "rate limited", logged and recorded, with nothing stored and no new request inside the retry window
 # - The Finals build after the playoffs build makes at most 12 reads, and the Cup matchup after the Cup 2
 # - The five budgets are 140, 12, 44, 2 and 60
@@ -20,7 +20,7 @@
 #
 # Each kit keeps its fake adapters; count_reads makes every call of one send one
 # request through the client to a respx route, so the counts are the build's own
-# call plan and the budget, the limit of four and the rate-limit stop are the
+# call plan and the budget, the limit of six and the rate-limit stop are the
 # real ones. No test uses a real source or the real clock.
 #
 # Run with: cd api && .venv/bin/python -m pytest tests/jobs/test_past_build_reads.py
@@ -336,16 +336,16 @@ async def test_over_budget_the_build_fails_logs_the_reason_stores_nothing_and_re
 
 
 @pytest.mark.anyio
-async def test_at_most_four_requests_are_in_flight_and_the_build_never_pauses(
+async def test_at_most_six_requests_are_in_flight_and_the_build_never_pauses(
     run: Run,
 ) -> None:
     await run.ready()
 
     await run.case.serve(run.kit)
 
-    assert run.recorder.narrow_peak <= 4
+    assert run.recorder.narrow_peak <= 6
     if run.case.name in ("playoffs", "cup"):
-        assert run.recorder.narrow_peak == 4
+        assert run.recorder.narrow_peak == 6
     if run.case.name == "playoffs":
         assert run.recorder.wide_peak <= 8
     else:
@@ -553,7 +553,7 @@ async def test_the_identity_reads_reach_eight_in_flight(
     await run.case.serve(run.kit)
 
     assert run.recorder.wide_peak == 8
-    assert run.recorder.narrow_peak <= 4
+    assert run.recorder.narrow_peak <= 6
 
 
 @pytest.mark.anyio
