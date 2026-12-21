@@ -422,9 +422,9 @@ describe('ChampionHero champion paint (ADR 0089, 0091)', () => {
 		).replace(/\s+/g, ' ');
 	const proto = HTMLElement.prototype as { animate?: unknown };
 	const tokens: Record<string, string> = {
-		'--paint-curtain-duration': '1.3s',
+		'--paint-curtain-duration': '0.8s',
 		'--paint-curtain-lead': '140ms',
-		'--paint-curtain-ease': 'linear',
+		'--paint-curtain-ease': 'cubic-bezier(0.3, 0.6, 0.3, 1)',
 		'--paint-curtain-from': 'polygon(0 0, 0 0, 0 1px)',
 		'--paint-curtain-to': 'polygon(0 0, 1px 0, 0 1px)'
 	};

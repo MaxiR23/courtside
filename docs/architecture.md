@@ -531,15 +531,19 @@ Recorded in [`adr/0089-champion-paint.md`](adr/0089-champion-paint.md):
 
 Recorded in [`adr/0090-champion-logo-disc.md`](adr/0090-champion-logo-disc.md):
 
-- **Champion logo disc**: on a painted header the logo sits in the shared `ChampionDisc`, a round disc of the paint color with an ink ring and a soft drop shadow; the champion bar keeps both halves; the reveal ends at the farthest corner, linear. Partially supersedes ADR 0089 (the logo ring) and ADR 0083 (the painted Cup header's nav row and first line).
+- **Champion logo disc**: on a painted header the logo sits in the shared `ChampionDisc`, a round disc of the paint color with an ink ring and a soft drop shadow; the champion bar keeps both halves; the reveal ends at the farthest corner (its timing is in ADR 0093). Partially supersedes ADR 0089 (the logo ring) and ADR 0083 (the painted Cup header's nav row and first line).
 
 Recorded in [`adr/0091-finals-champion-hero-paint.md`](adr/0091-finals-champion-hero-paint.md):
 
-- **Finals champion hero paint**: the Finals champion hero reveals its paint with a two-layer diagonal curtain (secondary, then primary 140ms later, 1.3s), once on mount, not the circle. `Champion.colors` serves the identity colors next to `ink`, added when served, never stored; the paint reads them, never `champion.team.colors`. On desktop the painted hero takes the approved image's geometry (the shared disc, the nav row and first line lifted, the H1, state line and strip sizes) and the trophy is redrawn. Partially supersedes ADR 0089 (the reveal shape) and ADR 0083 (the nav row and first line), for the painted Finals hero only.
+- **Finals champion hero paint**: the Finals champion hero reveals its paint with a two-layer diagonal curtain (secondary, then primary 140ms later, 0.8s per ADR 0093), once on mount, not the circle. `Champion.colors` serves the identity colors next to `ink`, added when served, never stored; the paint reads them, never `champion.team.colors`. On desktop the painted hero takes the approved image's geometry (the shared disc, the nav row and first line lifted, the H1, state line and strip sizes) and the trophy is redrawn. Partially supersedes ADR 0089 (the reveal shape) and ADR 0083 (the nav row and first line), for the painted Finals hero only.
 
 Recorded in [`adr/0092-all-star-pearl-paint.md`](adr/0092-all-star-pearl-paint.md):
 
-- **All-Star pearl paint**: the All-Star header in `after` (current and past editions) is painted with the constant `--allstar-pearl` and the dark ink, not a team color and not served, revealed once by the star preset of `PaintReveal` (1360ms, its points ending at the farthest corner, a solid layer fading in over the last quarter). The mobile sticky bar is see-through while it plays; the MVP plate is the pearl plate tone; Games comes first after the Championship as a rows list. Partially supersedes ADR 0089 (the paint, ink source and reveal shape of the All-Star header), ADR 0091 (the circle kept for it) and ADR 0083 (the nav row and first line of the painted All-Star header).
+- **All-Star pearl paint**: the All-Star header in `after` (current and past editions) is painted with the constant `--allstar-pearl` and the dark ink, not a team color and not served, revealed once by the star preset of `PaintReveal` (0.9s per ADR 0093, its points ending at the farthest corner, a solid layer fading in over the last quarter). The mobile sticky bar is see-through while it plays; the MVP plate is the pearl plate tone; Games comes first after the Championship as a rows list. Partially supersedes ADR 0089 (the paint, ink source and reveal shape of the All-Star header), ADR 0091 (the circle kept for it) and ADR 0083 (the nav row and first line of the painted All-Star header).
+
+Recorded in [`adr/0093-shorter-paint-reveals.md`](adr/0093-shorter-paint-reveals.md):
+
+- **Paint reveal timings**: the Cup circle lasts 0.9s, the Finals curtain 0.8s (its second layer still 140ms later) and the All-Star star 0.9s, all with `cubic-bezier(0.3, 0.6, 0.3, 1)`, written once in `--paint-circle-ease`; the ink moves over the same time and curve. Partially supersedes ADR 0090 (the circle's linear easing), ADR 0091 (the curtain's duration and ease) and ADR 0092 (the star's duration).
 
 ## Future
 

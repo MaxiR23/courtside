@@ -14,6 +14,7 @@
 // - inkParams animates every role from its current color token (the ring from transparent) to the ink token, over the preset's duration and easing, with backwards fill
 // - registerInkRoles registers each role once as an inherited color, and does nothing without CSS.registerProperty
 // - paint on a layer with no parent plays nothing and destroys safely
+// - the circle, the curtain's main layer and the star play the shape and the ink with the same duration and easing
 // - paint plays the shape on the layer and the ink on its parent, nothing under reduced motion or without animate, and destroy cancels both
 // - originPoint gives the origin center in px (the box center without one)
 // - starFrames grows a turning polygon from the origin until its farthest point reaches the reach; fewer than 2 frames or an unparsable shape gives none
@@ -47,17 +48,19 @@ import {
 	starReveal
 } from '../../../src/lib/hero/reveal';
 
+const CURVE = 'cubic-bezier(0.3, 0.6, 0.3, 1)';
+
 const tokens: Record<string, string> = {
-	'--paint-circle-duration': '1.8s',
-	'--paint-circle-ease': 'linear',
+	'--paint-circle-duration': '0.9s',
+	'--paint-circle-ease': CURVE,
 	'--paint-circle-from': '0%',
-	'--paint-curtain-duration': '1.3s',
+	'--paint-curtain-duration': '0.8s',
 	'--paint-curtain-lead': '140ms',
-	'--paint-curtain-ease': 'linear',
+	'--paint-curtain-ease': CURVE,
 	'--paint-curtain-from': 'polygon(1)',
 	'--paint-curtain-to': 'polygon(2)',
-	'--paint-star-duration': '1360ms',
-	'--paint-star-ease': 'linear',
+	'--paint-star-duration': '0.9s',
+	'--paint-star-ease': CURVE,
 	'--paint-star-shape': 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',
 	'--paint-star-from': '0',
 	'--paint-star-turn-from': '-20deg',
@@ -273,14 +276,16 @@ describe('paint', () => {
 		];
 		expect(layerCall[0][0].clipPath).toBe('circle(0% at 250px 100px)');
 		expect(layerCall[0][1].clipPath).toBe('circle(627px at 250px 100px)');
-		expect(layerCall[1].duration).toBe(1800);
+		expect(layerCall[1].duration).toBe(900);
 		expect(layerCall[1].fill).toBe('backwards');
 		const boxCall = (box.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
 			Keyframe[],
 			KeyframeAnimationOptions
 		];
 		expect(boxCall[0][1]['--ink-text']).toBe('light(--paint-ink-light)');
-		expect(boxCall[1].duration).toBe(1800);
+		expect(boxCall[1].duration).toBe(900);
+		expect(layerCall[1].easing).toBe(CURVE);
+		expect(boxCall[1].easing).toBe(CURVE);
 	});
 
 	it('plays only the shape of an edge layer, with no delay', () => {
@@ -293,7 +298,7 @@ describe('paint', () => {
 		];
 		expect(call[0][0].clipPath).toBe('polygon(1)');
 		expect(call[1].delay).toBe(0);
-		expect(call[1].duration).toBe(1300);
+		expect(call[1].duration).toBe(800);
 		expect(box.animate).not.toHaveBeenCalled();
 	});
 
@@ -310,9 +315,11 @@ describe('paint', () => {
 			KeyframeAnimationOptions
 		];
 		expect(call[1].delay).toBe(140);
-		expect(call[1].duration).toBe(1300);
+		expect(call[1].duration).toBe(800);
 		expect(boxCall[1].delay).toBe(140);
-		expect(boxCall[1].duration).toBe(1300);
+		expect(boxCall[1].duration).toBe(800);
+		expect(call[1].easing).toBe(CURVE);
+		expect(boxCall[1].easing).toBe(CURVE);
 	});
 
 	it('plays a single layer with no delay', () => {
@@ -462,7 +469,7 @@ describe('settleParams', () => {
 describe('paint with the star', () => {
 	it('passes the geometry to a single layer: the first frame sits on the origin', () => {
 		reducedMotion(false);
-		const { layer } = setup(true);
+		const { layer, box } = setup(true);
 		paint(layer, { preset: starReveal, ink: 'dark' });
 		const call = (layer.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
 			Keyframe[],
@@ -470,7 +477,14 @@ describe('paint with the star', () => {
 		];
 		expect(call[0]).toHaveLength(13);
 		expect(points(call[0][0].clipPath)[0]).toEqual([250, 100]);
-		expect(call[1].duration).toBe(1360);
+		expect(call[1].duration).toBe(900);
+		expect(call[1].easing).toBe(CURVE);
+		const boxCall = (box.animate as ReturnType<typeof vi.fn>).mock.calls[0] as unknown as [
+			Keyframe[],
+			KeyframeAnimationOptions
+		];
+		expect(boxCall[1].duration).toBe(900);
+		expect(boxCall[1].easing).toBe(CURVE);
 	});
 
 	it('plays only opacity on a settle layer, with no ink on the box', () => {
@@ -507,7 +521,7 @@ describe('paint with data-paint-clear', () => {
 		];
 		expect(call[0][0]).toEqual({ backgroundColor: 'transparent', backdropFilter: 'none' });
 		expect(call[0][1]).toEqual({ backgroundColor: 'transparent', backdropFilter: 'none' });
-		expect(call[1].duration).toBe(1360);
+		expect(call[1].duration).toBe(900);
 		expect(call[1].fill).toBe('backwards');
 		handle.destroy();
 		expect(cancelBar).toHaveBeenCalledTimes(1);

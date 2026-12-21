@@ -1,6 +1,6 @@
 # 0092. All-Star pearl paint
 
-- Status: Accepted
+- Status: Superseded by 0093 for the star's duration only
 - Date: 2026-12-20
 
 ## Context

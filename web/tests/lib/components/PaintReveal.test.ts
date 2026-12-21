@@ -25,13 +25,19 @@ import { circleReveal, curtainReveal, starReveal } from '../../../src/lib/hero/r
 const proto = HTMLElement.prototype as { animate?: unknown };
 
 beforeEach(() => {
-	document.documentElement.style.setProperty('--paint-curtain-duration', '1.3s');
+	document.documentElement.style.setProperty('--paint-curtain-duration', '0.8s');
 	document.documentElement.style.setProperty('--paint-curtain-lead', '140ms');
-	document.documentElement.style.setProperty('--paint-curtain-ease', 'linear');
+	document.documentElement.style.setProperty(
+		'--paint-curtain-ease',
+		'cubic-bezier(0.3, 0.6, 0.3, 1)'
+	);
 	document.documentElement.style.setProperty('--paint-curtain-from', 'polygon(0 0, 0 0, 0 1px)');
 	document.documentElement.style.setProperty('--paint-curtain-to', 'polygon(0 0, 1px 0, 0 1px)');
-	document.documentElement.style.setProperty('--paint-circle-duration', '1.8s');
-	document.documentElement.style.setProperty('--paint-circle-ease', 'linear');
+	document.documentElement.style.setProperty('--paint-circle-duration', '0.9s');
+	document.documentElement.style.setProperty(
+		'--paint-circle-ease',
+		'cubic-bezier(0.3, 0.6, 0.3, 1)'
+	);
 });
 
 afterEach(() => {
@@ -61,7 +67,7 @@ describe('PaintReveal with an edge', () => {
 		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
 		expect(calls).toHaveLength(3);
 		expect(calls.map((c) => c[1].delay)).toEqual([0, 140, 140]);
-		expect(calls.map((c) => c[1].duration)).toEqual([1300, 1300, 1300]);
+		expect(calls.map((c) => c[1].duration)).toEqual([800, 800, 800]);
 		await rerender({ ...curtain, color: '#fdb927', edge: '#000000' });
 		expect(animate).toHaveBeenCalledTimes(3);
 	});
@@ -94,8 +100,8 @@ describe('PaintReveal with an edge', () => {
 describe('PaintReveal with a settle layer', () => {
 	beforeEach(() => {
 		const root = document.documentElement.style;
-		root.setProperty('--paint-star-duration', '1360ms');
-		root.setProperty('--paint-star-ease', 'linear');
+		root.setProperty('--paint-star-duration', '0.9s');
+		root.setProperty('--paint-star-ease', 'cubic-bezier(0.3, 0.6, 0.3, 1)');
 		root.setProperty('--paint-star-shape', 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)');
 		root.setProperty('--paint-star-from', '0');
 		root.setProperty('--paint-star-turn-from', '-20deg');
@@ -123,7 +129,7 @@ describe('PaintReveal with a settle layer', () => {
 		const { rerender } = render(PaintReveal, { props: star });
 		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
 		expect(calls).toHaveLength(3);
-		expect(calls.map((c) => c[1].duration)).toEqual([1360, 1360, 1360]);
+		expect(calls.map((c) => c[1].duration)).toEqual([900, 900, 900]);
 		await rerender({ ...star, color: '#fdb927' });
 		expect(animate).toHaveBeenCalledTimes(3);
 	});
@@ -158,8 +164,8 @@ describe('PaintReveal', () => {
 		const { container } = render(PaintReveal, { props });
 		expect(animate).toHaveBeenCalledTimes(2);
 		const calls = animate.mock.calls as unknown as [Keyframe[], KeyframeAnimationOptions][];
-		expect(calls[0][1].duration).toBe(1800);
-		expect(calls[1][1].duration).toBe(1800);
+		expect(calls[0][1].duration).toBe(900);
+		expect(calls[1][1].duration).toBe(900);
 		expect(container.querySelector('.paint')).toBeTruthy();
 	});
 

@@ -1,6 +1,6 @@
 # 0091. Finals champion hero paint
 
-- Status: Superseded by 0092 for the All-Star header's reveal shape only
+- Status: Superseded by 0092 for the All-Star header's reveal shape only, and by 0093 for the curtain's duration and ease only
 - Date: 2026-12-20
 
 ## Context
