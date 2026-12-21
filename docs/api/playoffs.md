@@ -221,9 +221,9 @@ the repository. The shape each must return:
 - **`SEASON_AWARDS_URL`** (`{season}`): a paged index
   `{"count", "pageIndex", "pageSize", "pageCount", "items": [{"$ref"}]}`, of which
   only `items` is read, and only its first page; then each item's link is read (1
-  hour cache), an award document `{"name", "winners": [{"athlete": {"$ref"},
+  hour cache), at most four at once and kept in the order of the index, an award document `{"name", "winners": [{"athlete": {"$ref"},
   "team": {"$ref"}}]}`; `team` may be absent. A winner whose team is absent or is not a league team (an All-Star side) has no team. A missing or invalid award document
-  fails the read like an invalid index. The names
+  fails the read like an invalid index, and no other document is read after it. The names
   read, compared ignoring case: `MVP`, `Defensive Player of the Year`, `Rookie of
   the Year`, `Sixth Man of the Year`, `Most Improved Player`, `Clutch Player of the
   Year`, `Finals MVP`, `NBA Eastern Conference Finals MVP`, `NBA Western Conference

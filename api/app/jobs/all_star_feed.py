@@ -7,7 +7,9 @@
 # build reads the season calendar and tries the days with games from February 1
 # to March 7, next to the longest run of days without games first, Sundays
 # first, at most 6 days, and stores the first with All-Star games; the previous
-# edition is found the same way from its own calendar; a candidate day equal to
+# edition is found the same way from its own calendar; the two editions are
+# found at the same time and a failed read of the current one cancels the search
+# of the previous one; a candidate day equal to
 # today is read with the scoreboard freshness of 30 seconds, the others with 24
 # hours (ADR 0065). Its games are the All-Star games
 # of that scoreboard day, in start order, without the canceled ones. The note of
@@ -1203,6 +1205,44 @@ class AllStarFeeds:
         )
         return None if games is None else (record.game_date, games)
 
+    async def _current_day(
+        self, season: int
+    ) -> tuple[dt.date | None, list[AllStarScoreboardGame]]:
+        """The day of the current edition with its games, found from its
+        calendar when none is stored. A failed read raises, which fails the
+        build. The final games get their first-seen-final time."""
+        record = self._store.all_star_edition(season)
+        if record is None:
+            found = await self._find_edition(season)
+            if found is None:
+                return None, []
+            day, games = found
+        else:
+            day = record.game_date
+            games = await self._fetch_all_star_games(
+                self._client, day, self._settings, FRESH_FOR
+            )
+        self._record_finals(games)
+        return day, games
+
+    async def _find_days(
+        self, season: int
+    ) -> tuple[
+        dt.date | None,
+        list[AllStarScoreboardGame],
+        tuple[dt.date, list[AllStarScoreboardGame]] | None,
+    ]:
+        """The day and games of the current edition and the day of the previous
+        one, found at the same time. When the current one fails, the search of
+        the previous one is canceled before the error is raised."""
+        earlier = asyncio.create_task(self._day_of(season - 1, PREVIOUS_FRESH))
+        try:
+            day, games = await self._current_day(season)
+            return day, games, await earlier
+        finally:
+            earlier.cancel()
+            await asyncio.gather(earlier, return_exceptions=True)
+
     async def _read_edition(
         self,
         season: int,
@@ -1279,21 +1319,7 @@ class AllStarFeeds:
         if season is None:
             raise AllStarBuildError("season not known yet")
         client, settings = self._client, self._settings
-        record = self._store.all_star_edition(season)
-        edition_date = None if record is None else record.game_date
-        games: list[AllStarScoreboardGame] = []
-        if record is None:
-            # A failed read here fails the build, as a failed scoreboard day does.
-            discovered = await self._find_edition(season)
-            if discovered is not None:
-                edition_date, games = discovered
-                self._record_finals(games)
-        else:
-            games = await self._fetch_all_star_games(
-                client, record.game_date, settings, FRESH_FOR
-            )
-            self._record_finals(games)
-        earlier_day = await self._day_of(season - 1, PREVIOUS_FRESH)
+        edition_date, games, earlier_day = await self._find_days(season)
         earlier_games = [] if earlier_day is None else earlier_day[1]
         current, (earlier, earlier_error) = await asyncio.gather(
             self._read_edition(season, games, self._freshness),

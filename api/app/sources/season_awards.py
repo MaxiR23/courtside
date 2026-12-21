@@ -8,15 +8,18 @@
 # the app does not show (the coach and the executive of the year); an unknown
 # name with winners is skipped and logged by name. A player and a team are read
 # from the provider ids in their links, never by following the link; only the
-# award links of the index are followed, one after the other, with the shared
-# cache and the 1-hour freshness. A winner with no team link, or with a team link that is not a league team (the All-Star MVP's All-Star side), has a null team. The provider URL comes from Settings.
+# award links of the index are followed, at most four at once, with the shared
+# cache and the 1-hour freshness, and their documents are returned in the order
+# of the index; after a failed one no other read starts. A winner with no team link, or with a team link that is not a league team (the All-Star MVP's All-Star side), has a null team. The provider URL comes from Settings.
 # Provider data never leaves this module.
 #
 # SEE: docs/api/playoffs.md, docs/adr/0032-playoffs-feed.md,
 # api/app/sources/depth_chart.py
 
+import asyncio
 import datetime as dt
 import logging
+from collections.abc import Sequence
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -25,7 +28,12 @@ from pydantic.alias_generators import to_camel
 from app.feeds.games import FeedModel, NonEmptyStr, TeamCode
 from app.feeds.playoffs import AwardCode
 from app.settings import Settings
-from app.sources.http import SourceClient, SourceError, get_json
+from app.sources.http import (
+    MAX_PAST_READS_IN_FLIGHT,
+    SourceClient,
+    SourceError,
+    get_json,
+)
 from app.sources.teams import TEAM_IDS, team_code_of_id
 
 SOURCE = "season_awards"
@@ -141,6 +149,37 @@ async def _read_award(client: SourceClient, ref: str) -> _ProviderAward:
         ) from None
 
 
+async def _read_awards(
+    client: SourceClient, refs: Sequence[str]
+) -> list[_ProviderAward]:
+    """Read the award documents at once, at most MAX_PAST_READS_IN_FLIGHT in
+    flight, and return them in the order of the refs. After a failure no other
+    read starts, the ones in flight are waited for and the first error in the
+    order of the refs is raised."""
+    slots = asyncio.Semaphore(MAX_PAST_READS_IN_FLIGHT)
+    failed = False
+
+    async def read(ref: str) -> _ProviderAward | None:
+        nonlocal failed
+        async with slots:
+            if failed:
+                return None
+            try:
+                return await _read_award(client, ref)
+            except SourceError:
+                failed = True
+                raise
+
+    results = await asyncio.gather(*(read(ref) for ref in refs), return_exceptions=True)
+    documents = []
+    for result in results:
+        if isinstance(result, BaseException):
+            raise result
+        if result is not None:
+            documents.append(result)
+    return documents
+
+
 async def fetch_season_awards(
     client: SourceClient, season: int, settings: Settings
 ) -> SeasonAwards:
@@ -156,9 +195,7 @@ async def fetch_season_awards(
             SOURCE,
             f"invalid payload: {error.error_count()} errors, first at {_location(error)}",
         ) from None
-    documents = []
-    for item in provider.items:
-        documents.append(await _read_award(client, item.ref))
+    documents = await _read_awards(client, [item.ref for item in provider.items])
     awards = []
     for award in documents:
         if not award.winners:

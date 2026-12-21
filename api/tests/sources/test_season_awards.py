@@ -11,6 +11,9 @@
 # - Maps an empty index to no awards without reading a document
 # - Raises the source error on a link without an id, an invalid index, an invalid award document, a missing award document, a timeout, an error status and a missing URL
 # - Reuses the index and the documents for one hour
+# - Reads the award documents at most four at once and returns them in the order of the index whatever order they arrive in
+# - A failed award document waits for the reads in flight, starts no other, leaves no task and raises the first error in the order of the index, with no unretrieved exception
+# - Counts every award read in the read budget
 #
 # What is covered:
 # - Valid responses mapped, invalid payloads rejected, upstream failures handled
@@ -22,7 +25,9 @@
 #
 # SEE: api/app/sources/season_awards.py
 
+import asyncio
 import datetime as dt
+import gc
 import json
 import logging
 from collections.abc import Iterator
@@ -35,7 +40,13 @@ import respx
 
 from app.feeds.playoffs import AwardCode
 from app.settings import Settings
-from app.sources.http import SourceError, create_client
+from app.sources.http import (
+    MAX_PAST_READS_IN_FLIGHT,
+    ReadBudget,
+    SourceError,
+    create_client,
+    within_budget,
+)
 from app.sources.season_awards import AWARDS, SeasonAwards, fetch_season_awards
 from app.storage.state import StateStore
 
@@ -359,3 +370,160 @@ async def test_reuses_a_read_for_one_hour(
         await fetch_season_awards(client, 2027, settings)
 
     assert (route.call_count, document_calls()) == (2, 2)
+
+
+class GatedDocuments:
+    """The index and each award document, a document answering only when its
+    gate is opened, with its JSON unless a status or a body replaces it."""
+
+    def __init__(self, mock: respx.MockRouter) -> None:
+        self.refs: list[str] = [i["$ref"] for i in load("index.json")["items"]]
+        self.gates = {ref: asyncio.Event() for ref in self.refs}
+        self.started: list[str] = []
+        self.statuses: dict[str, int] = {}
+        self.bodies: dict[str, Any] = {d["$ref"]: d for d in load("awards.json")}
+        mock.get(URL).respond(json=load("index.json"))
+        for ref in self.refs:
+            mock.get(ref).mock(side_effect=self.answer)
+
+    async def answer(self, request: httpx.Request) -> httpx.Response:
+        ref = str(request.url)
+        self.started.append(ref)
+        await self.gates[ref].wait()
+        return httpx.Response(self.statuses.get(ref, 200), json=self.bodies[ref])
+
+    def release(self, *refs: str) -> None:
+        for ref in refs or self.refs:
+            self.gates[ref].set()
+
+
+async def drain() -> None:
+    for _ in range(100):
+        await asyncio.sleep(0)
+
+
+@pytest.mark.anyio
+async def test_reads_the_award_documents_at_most_four_at_once(
+    mock: respx.MockRouter, settings: Settings, tmp_path: Path
+) -> None:
+    documents = GatedDocuments(mock)
+
+    read = asyncio.create_task(awards(settings, tmp_path))
+    await drain()
+
+    assert documents.started == documents.refs[:MAX_PAST_READS_IN_FLIGHT]
+    documents.release()
+    await read
+
+
+@pytest.mark.anyio
+async def test_keeps_the_order_of_the_index_whatever_the_order_the_documents_arrive_in(
+    mock: respx.MockRouter, settings: Settings, tmp_path: Path
+) -> None:
+    (tmp_path / "plain").mkdir()
+    (tmp_path / "gated").mkdir()
+    serve(mock)
+    expected = await awards(settings, tmp_path / "plain")
+    documents = GatedDocuments(mock)
+
+    read = asyncio.create_task(awards(settings, tmp_path / "gated"))
+    for _ in documents.refs:
+        await drain()
+        waiting = [r for r in documents.started if not documents.gates[r].is_set()]
+        if not waiting:
+            break
+        documents.release(waiting[-1])
+    await drain()
+
+    assert read.done()
+    assert read.result() == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("status", "body"), [(500, {}), (200, {})], ids=["error status", "invalid"]
+)
+async def test_a_failed_award_document_raises_after_the_reads_in_flight_end_and_starts_no_other(
+    mock: respx.MockRouter,
+    settings: Settings,
+    tmp_path: Path,
+    status: int,
+    body: Any,
+) -> None:
+    documents = GatedDocuments(mock)
+    third = documents.refs[2]
+    documents.statuses[third] = status
+    documents.bodies[third] = body
+    store = StateStore(tmp_path)
+    store.migrate()
+
+    async with create_client(store) as client:
+        before = asyncio.all_tasks()
+        read = asyncio.create_task(fetch_season_awards(client, 2027, settings))
+        await drain()
+        documents.release(third)
+        await drain()
+        assert not read.done()
+
+        documents.release()
+        with pytest.raises(SourceError):
+            await read
+        await drain()
+
+        assert documents.started == documents.refs[:MAX_PAST_READS_IN_FLIGHT]
+        assert client.in_flight == {}
+        assert asyncio.all_tasks() - before == set()
+
+
+@pytest.mark.anyio
+async def test_two_failed_award_documents_raise_the_first_in_the_order_of_the_index_and_leave_no_unretrieved_exception(
+    mock: respx.MockRouter, settings: Settings, tmp_path: Path
+) -> None:
+    documents = GatedDocuments(mock)
+    second, third = documents.refs[1], documents.refs[2]
+    documents.statuses = {second: 404, third: 500}
+    loop = asyncio.get_running_loop()
+    handler = loop.get_exception_handler()
+    recorded: list[dict[str, Any]] = []
+    loop.set_exception_handler(lambda _, context: recorded.append(context))
+
+    try:
+        read = asyncio.create_task(awards(settings, tmp_path))
+        await drain()
+        documents.release(third)
+        await drain()
+        documents.release()
+        await drain()
+        assert read.done()
+        error = read.exception()
+        assert isinstance(error, SourceError)
+        assert error.status_code == 404
+
+        del read, error
+        gc.collect()
+        await drain()
+        assert recorded == []
+    finally:
+        loop.set_exception_handler(handler)
+
+
+@pytest.mark.anyio
+async def test_every_award_read_counts_in_the_read_budget(
+    mock: respx.MockRouter, settings: Settings, tmp_path: Path
+) -> None:
+    serve(mock)
+    needed = 1 + len(load("index.json")["items"])
+    (tmp_path / "enough").mkdir()
+    (tmp_path / "short").mkdir()
+
+    budget = ReadBudget(needed)
+    await within_budget(budget, "awards", lambda: awards(settings, tmp_path / "enough"))
+    assert budget.reads == needed
+
+    with pytest.raises(SourceError) as raised:
+        await within_budget(
+            ReadBudget(needed - 1),
+            "awards",
+            lambda: awards(settings, tmp_path / "short"),
+        )
+    assert raised.value.reason == f"read budget of {needed - 1} reached"

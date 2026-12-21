@@ -179,8 +179,12 @@ run of days without games first, Sundays first among equals, at most 6 days. It
 stores the first day with All-Star games and the game ids in the state database
 and never scans that season again. A candidate day equal to today is read with the
 scoreboard freshness of 30 seconds, the others with 24 hours. The previous edition
-is found the same way from its own calendar. A failed read records the failure,
-keeps what is stored and is retried on a request after 10 minutes.
+is found the same way from its own calendar. Both editions are found at the same
+time, the candidate days of one edition being read one at a time. A failed read of
+the current one fails the build and cancels the search of the previous one; a
+failed read of the previous one only nulls the previous blocks. A failed build
+records the failure, keeps what is stored and is retried on a request after 10
+minutes.
 
 ## Edge cases
 
