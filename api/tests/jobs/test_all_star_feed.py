@@ -35,6 +35,7 @@
 # - edition_candidates: the February 1 to March 7 days next to the longest break first, Sundays first among equals, then dates; only that window; none for an empty calendar or one day
 # - The kind: a candidate day equal to today is read with the 30-second scoreboard freshness and the others with 24 hours (ADR 0065)
 # - The kind: the build discovers the edition from the calendar and stores it, reads at most six candidate days, reads no calendar for a stored edition, finds the previous edition the same way from its own calendar, and fails the build on a failed calendar read keeping the stored feed
+# - The kind: the current and the previous edition are found at the same time; a failed read of the current one fails the build and cancels the search of the previous one, and a failed read of the previous one only nulls the previous blocks
 # - The kind: serving an after edition past its video window with no video starts one on-demand search, once per edition, counted in the daily cap
 #
 # What is covered:
@@ -2593,6 +2594,82 @@ async def test_a_failed_calendar_read_fails_the_build_and_keeps_the_stored_feed(
     with pytest.raises(FeedUnavailableError):
         await fresh.serve()
     assert fresh.stored() is None
+
+
+@pytest.mark.anyio
+async def test_the_build_finds_the_current_and_the_previous_edition_at_the_same_time(
+    kit: AllStarKit,
+) -> None:
+    asked: list[int] = []
+    gate = asyncio.Event()
+
+    async def calendar(
+        client: SourceClient, season: int, settings: Settings
+    ) -> list[dt.datetime]:
+        asked.append(season)
+        await gate.wait()
+        return await kit.fetch_calendar(client, season, settings)
+
+    kit.feeds._fetch_season_calendar = calendar
+
+    build = asyncio.create_task(kit.cache.serve(KIND, FEED_ID))
+    await kit.drain()
+
+    assert sorted(asked) == [2026, 2027]
+    gate.set()
+    await build
+    await kit.settle()
+    feed = kit.stored()
+    assert feed is not None and feed.edition.date == DAY
+    assert feed.previous is not None and feed.previous.date == PREVIOUS_DAY
+
+
+@pytest.mark.anyio
+async def test_a_failed_read_of_the_current_edition_fails_the_build_and_cancels_the_search_of_the_previous_one(
+    kit: AllStarKit,
+) -> None:
+    canceled: list[int] = []
+
+    async def calendar(
+        client: SourceClient, season: int, settings: Settings
+    ) -> list[dt.datetime]:
+        if season == 2026:
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                canceled.append(season)
+                raise
+        await kit.drain()
+        return await kit.fetch_calendar(client, season, settings)
+
+    kit.feeds._fetch_season_calendar = calendar
+    kit.failing = {"calendar/2027"}
+
+    with pytest.raises(FeedUnavailableError):
+        await kit.cache.serve(KIND, FEED_ID)
+    await kit.settle()
+
+    state = kit.store.feed_build(KIND, FEED_ID)
+    assert state is not None and state.last_failure_reason is not None
+    assert "calendar/2027 is down" in state.last_failure_reason
+    assert canceled == [2026]
+    assert kit.stored() is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "failing", ["calendar/2026", f"day/{PREVIOUS_DAY.isoformat()}"]
+)
+async def test_a_failed_read_while_finding_the_previous_edition_only_nulls_the_previous_blocks(
+    kit: AllStarKit, failing: str
+) -> None:
+    kit.failing = {failing}
+
+    feed = AllStarFeed.model_validate_json(await kit.serve())
+
+    assert feed.state is AllStarState.AFTER
+    assert feed.previous is None and feed.previous_edition is None
+    assert feed.mvp is not None
 
 
 def an_edition_video(year: int) -> ChannelVideo:
