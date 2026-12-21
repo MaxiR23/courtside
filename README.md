@@ -60,7 +60,7 @@ Setup, from the repository root. Requires Node 24 and pnpm 12:
 cd web && pnpm install
 ```
 
-Configure: `cp web/.env.example web/.env` and set `GAMES_FEED_URL` and `GAME_DETAIL_FEED_URL`. Without `GAMES_FEED_URL`, the home page shows the data unavailable row; without `GAME_DETAIL_FEED_URL`, the game detail page does.
+Configure: `cp -n web/.env.example web/.env` (`-n` keeps an existing file) and set `GAMES_FEED_URL` and `GAME_DETAIL_FEED_URL`. Without `GAMES_FEED_URL`, the home page shows the data unavailable row; without `GAME_DETAIL_FEED_URL`, the game detail page does.
 
 Run the app:
 
@@ -93,7 +93,7 @@ Setup, from the repository root. Always use `python3.14`, never `python3`:
 ```
 python3.14 -m venv api/.venv
 api/.venv/bin/python -m pip install -r api/requirements-dev.txt
-cp api/.env.example api/.env
+cp -n api/.env.example api/.env
 ```
 
 Run the app:

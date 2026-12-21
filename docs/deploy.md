@@ -79,14 +79,14 @@ header: a browser fetching feeds straight from `https://api.example.com` gets
 ## Deploy the backend
 
 1. Clone the repository.
-2. `cp api/.env.example api/.env` and fill in every variable. In production
+2. `cp -n api/.env.example api/.env` and fill in every variable. In production
    the browser fetches feeds from the Vercel site's own origin
    (`https://<site>/api/feeds/...`), so the request is not cross-origin and
    `CORS_ORIGINS` can stay `[]`. List an origin, e.g. `["https://example.com"]`,
    only for a front end served from another origin that reads the API through
    a front door adding the secret. Compose interpolates `$` in this file, so
    write a literal `$` as `$$`.
-3. `cp .env.example .env`, set `API_DOMAIN=:80` (the alternative: the domain,
+3. `cp -n .env.example .env`, set `API_DOMAIN=:80` (the alternative: the domain,
    e.g. `api.example.com`) and set `ORIGIN_SECRET` to the output of
    `openssl rand -hex 32`, the same value as the Vercel project variable.
    Without it, `docker compose up` stops with `set ORIGIN_SECRET in .env at
@@ -157,7 +157,7 @@ from the operator's machine.
    ([SSH through Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-enable-ssh-connections.html)).
    The alias user needs passwordless `sudo`, because the script runs
    `sudo docker compose` without a terminal.
-2. `cp .env.deploy.example .env.deploy` and fill in the four keys
+2. `cp -n .env.deploy.example .env.deploy` and fill in the four keys
    (`DEPLOY_VERCEL_PROJECT_ID` after step 3). The file is
    ignored by git, and the script never prints its values. `DEPLOY_SSH_HOST`
    takes the alias from step 1 (or a hostname): only letters, digits, dots,
@@ -230,7 +230,7 @@ Sign in first with `aws login`
 
 ## Build and publish the front end
 
-1. `cp web/.env.example web/.env`
+1. `cp -n web/.env.example web/.env`
 2. Set `GAMES_FEED_URL=https://www.example.com/api/feeds/games.json`,
    `STANDINGS_FEED_URL=https://www.example.com/api/feeds/standings.json`,
    `SEARCH_FEED_URL=https://www.example.com/api/feeds/search.json`,
