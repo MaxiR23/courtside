@@ -8,7 +8,7 @@
 # the app does not show (the coach and the executive of the year); an unknown
 # name with winners is skipped and logged by name. A player and a team are read
 # from the provider ids in their links, never by following the link; only the
-# award links of the index are followed, at most four at once, with the shared
+# award links of the index are followed, at most six at once, with the shared
 # cache and the 1-hour freshness, and their documents are returned in the order
 # of the index; after a failed one no other read starts. A winner with no team link, or with a team link that is not a league team (the All-Star MVP's All-Star side), has a null team. The provider URL comes from Settings.
 # Provider data never leaves this module.

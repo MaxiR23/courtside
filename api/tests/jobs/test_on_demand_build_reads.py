@@ -9,7 +9,7 @@
 # - The budgets are 5, 15, 11, 9, 48, 122 and 1, and the Finals reads at most 18 roster players per finalist
 # - A worst-case build (every read the code can make, the optional ones included) stores a feed and sends exactly its budget, adapter by adapter; the All-Star worst case is 8 games per edition and 30 award documents per season
 # - One read fewer than the worst case (the constant cut by one): the build fails, the reason "read budget of N reached" is logged and recorded, nothing is stored and no request goes past the budget; a failed rebuild keeps the stored team feed
-# - At most four requests are in flight in each build, and exactly four in the Finals and the All-Star
+# - At most six requests are in flight in each build, and exactly six in the Finals and the All-Star
 # - The six current builds count reads only: a rate-limited optional read nulls its part and the feed is stored, and a rate-limited required read fails the build as an ordinary failed read, with no "rate limited" reason recorded or logged
 # - The past calendar keeps the stop on a rate limit: the reason "rate limited" is logged and recorded and nothing is stored
 # - The franchise names built first by the team build keep their own budget: they are not charged to the team's
@@ -21,7 +21,7 @@
 #
 # Each kit keeps its fake adapters; count_reads makes every call of one send one
 # request through the client to a respx route, so the counts are the build's own
-# call plan and the budget, the limit of four and the rate-limit rule are the
+# call plan and the budget, the limit of six and the rate-limit rule are the
 # real ones. The reads the real adapters send more than once per call (the
 # second request of rule L, the previous season of the leaders, the award
 # documents) are added by add_reads. The kits' own reads are silenced so that a
@@ -523,16 +523,16 @@ async def test_a_failed_rebuild_over_budget_keeps_the_stored_feed(
 
 
 @pytest.mark.anyio
-async def test_at_most_four_requests_are_in_flight_and_the_build_never_pauses(
+async def test_at_most_six_requests_are_in_flight_and_the_build_never_pauses(
     run: Run,
 ) -> None:
     await run.ready()
 
     await run.serve()
 
-    assert run.recorder.narrow_peak <= 4
+    assert run.recorder.narrow_peak <= 6
     if run.case.name in ("playoffs finals", "all-star"):
-        assert run.recorder.narrow_peak == 4
+        assert run.recorder.narrow_peak == 6
     assert not run.sleeps
 
 

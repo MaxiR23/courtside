@@ -250,7 +250,7 @@ next not final, no next game beyond it) and a points tie for the top of a team b
   stored. The calendar and the February days are read in order and the scan stops
   at the first day with All-Star games; a stored edition reads its one day. A
   season with none answers 404, and is not scanned again until the backend
-  restarts. The build is under a read budget of 60 source reads, at most four in
+  restarts. The build is under a read budget of 60 source reads, at most six in
   flight at once with no pause; a read past the budget, and a 429 or 503, fail
   the build with a logged reason and nothing stored
   ([ADR 0058](../adr/0058-bounded-past-competition-reads.md)).

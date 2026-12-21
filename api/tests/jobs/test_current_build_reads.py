@@ -6,7 +6,7 @@
 # Tested:
 # - A complete build stores a feed, and the requests that reach the network are at most the declared budget (playoffs: the two window reads plus the day count plus the other reads)
 # - Over budget (the constant cut to 3, the window reads of the playoffs to 1), the build fails, the reason "read budget of N reached" is logged and recorded, nothing is stored and no request goes past the budget
-# - At most four requests are in flight in each build, and exactly four in the playoffs scoreboard days and the Cup schedules
+# - At most six requests are in flight in each build, and exactly six in the playoffs scoreboard days and the Cup schedules
 # - The budgets are 2 + 59, 44, 32 and 33
 # - The four builds count reads only (ADR 0066): a rate-limited Cup schedule read is skipped and the Cup feed is stored, with no "rate limited" reason recorded or logged; a rate-limited Cup group or conference table read fails the build as an ordinary failed read
 # - The standings and search builds: a rate-limited team info leaves null colors and the build succeeds; a rate-limited standings read, and a rate-limited season type read of the playoffs, fail the build as an ordinary failed read (ADR 0066)
@@ -17,7 +17,7 @@
 #
 # Each kit keeps its fake adapters; count_reads makes every call of one send one
 # request through the client to a respx route, so the counts are the build's own
-# call plan and the budget, the limit of four and the rate-limit rule are the
+# call plan and the budget, the limit of six and the rate-limit rule are the
 # real ones. The standings and search kits' own reads are silenced so that a
 # call counts once. No test uses a real source or the real clock.
 #
@@ -261,16 +261,16 @@ async def test_over_budget_the_build_fails_logs_the_reason_stores_nothing_and_re
 
 
 @pytest.mark.anyio
-async def test_at_most_four_requests_are_in_flight_and_the_build_never_pauses(
+async def test_at_most_six_requests_are_in_flight_and_the_build_never_pauses(
     run: Run,
 ) -> None:
     await run.ready()
 
     await run.serve()
 
-    assert run.recorder.narrow_peak <= 4
+    assert run.recorder.narrow_peak <= 6
     if run.case.name in ("playoffs", "cup"):
-        assert run.recorder.narrow_peak == 4
+        assert run.recorder.narrow_peak == 6
     assert not run.sleeps
 
 

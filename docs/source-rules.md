@@ -155,7 +155,7 @@ Retired by ADR 0059: no build paces its reads; every past build follows rule O.
 
 - Each past playoffs, Finals, Cup, Cup matchup, All-Star, team, player, day, game detail, standings and calendar build declares the most source reads it sends: 140, 12, 44, 2, 60, 5, 4, 1, 1, 1 and 1 (ADR 0059; the playoffs figure is ADR 0073's, the Finals figure ADR 0061's, the calendar figure ADR 0067's). A read is a request that reaches the network through the shared client; a cache hit, and a caller that joins an in-flight request, are not reads.
 - A build that would pass its budget stops before that read, logs the reason and stores nothing.
-- At most four reads of a build are in flight at once, with no pause between them.
+- At most six reads of a build are in flight at once, with no pause between them ([ADR 0094](adr/0094-six-reads-in-flight-per-build.md)).
 - A 429 or 503 answer stops the build, logged and recorded with the reason "rate limited", and the feed is retried after 10 minutes (rule H).
 
 See [`adr/0058-bounded-past-competition-reads.md`](adr/0058-bounded-past-competition-reads.md) and [`adr/0059-bounded-past-page-reads.md`](adr/0059-bounded-past-page-reads.md).

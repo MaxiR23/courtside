@@ -11,7 +11,7 @@
 # - Maps an empty index to no awards without reading a document
 # - Raises the source error on a link without an id, an invalid index, an invalid award document, a missing award document, a timeout, an error status and a missing URL
 # - Reuses the index and the documents for one hour
-# - Reads the award documents at most four at once and returns them in the order of the index whatever order they arrive in
+# - Reads the award documents at most six at once and returns them in the order of the index whatever order they arrive in
 # - A failed award document waits for the reads in flight, starts no other, leaves no task and raises the first error in the order of the index, with no unretrieved exception
 # - Counts every award read in the read budget
 #
@@ -403,7 +403,7 @@ async def drain() -> None:
 
 
 @pytest.mark.anyio
-async def test_reads_the_award_documents_at_most_four_at_once(
+async def test_reads_the_award_documents_at_most_six_at_once(
     mock: respx.MockRouter, settings: Settings, tmp_path: Path
 ) -> None:
     documents = GatedDocuments(mock)

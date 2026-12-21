@@ -261,7 +261,7 @@ current season.
   by provider id first, under a read budget of 44 source reads
   ([ADR 0058](../adr/0058-bounded-past-competition-reads.md)): 6 group team
   reads, 6 group tables, 2 conference tables and the 30 team schedules. It reads
-  no calendar, no scoreboard day and no game detail. At most four reads are in
+  no calendar, no scoreboard day and no game detail. At most six reads are in
   flight at once, with no pause; a read past the budget, and a 429 or 503, fail
   the build with a logged reason and nothing stored. It must build as `complete`,
   or the build fails and nothing is stored. `detailAvailable` is false. The

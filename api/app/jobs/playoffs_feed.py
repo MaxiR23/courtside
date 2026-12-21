@@ -50,7 +50,7 @@
 # The build runs in two budgeted phases that count reads only, so a rate-limited
 # read nulls its part as an ordinary failed one (ADR 0066): WINDOW_READS for the
 # two season types, then the day count plus OTHER_READS for the rest, at most
-# four in flight. A scoreboard day before today is read through the source cache
+# six in flight. A scoreboard day before today is read through the source cache
 # fresh for PAST_DAY_FRESH, or from the latest final time of a postseason game of
 # that day when later (day_freshness); today and later days keep the scoreboard's
 # 30 seconds. A past build lists PAST_LEADERS leaders per category, a current one
