@@ -308,7 +308,7 @@ Same size, letter spacing and truncation as the Cup tag: 11px, .16em, uppercase,
 | Polling | Playoffs and finals feeds every 5 minutes once the playoffs feed's `state` is `complete`, every 60 seconds otherwise; paused while the tab is hidden and refreshed when it is visible again |
 | Series card | First tap selects (desktop: the result panel shows below; under 1180px: the sheet opens); a second tap on a complete selected series opens `/playoffs/series` |
 | Hero game strip | One link that scrolls to the Finals series section |
-| Champion paint reveal | A diagonal curtain sweeps in from the right: the secondary color first, then the primary 140ms later, each from `polygon(130% 0, 130% 0, 110% 100%, 110% 100%)` to `polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)` in 1.3s, `linear` (the paint ease); one layer without a secondary. Once when the hero appears, never on scroll; the texts, tags, rules and nav move to the ink with the primary layer. Under reduced motion the painted hero shows at once |
+| Champion paint reveal | A diagonal curtain sweeps in from the right: the secondary color first, then the primary 140ms later, each from `polygon(130% 0, 130% 0, 110% 100%, 110% 100%)` to `polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)` in 0.8s, `cubic-bezier(0.3, 0.6, 0.3, 1)` (the paint ease); one layer without a secondary. Once when the hero appears, never on scroll; the texts, tags, rules and nav move to the ink with the primary layer. Under reduced motion the painted hero shows at once |
 | Game tabs | Select the game; the active tab has an accent bottom rule |
 | Leader tabs | Switch the category |
 | Head to head tabs | Switch the finalist in the averages table |
@@ -344,7 +344,7 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | `--playoffs-hero-state-tracking` | .14em | Painted hero state line |
 | `--playoffs-hero-strip-gap-painted` | 20px | Painted hero strip column gap |
 | `--playoffs-hero-strip-score-size-painted` | `clamp(20px, 2.5vw, 32px)` | Painted hero strip score |
-| `--paint-curtain-duration`, `--paint-curtain-lead`, `--paint-curtain-ease` | 1.3s, 140ms, `var(--paint-circle-ease)` | Champion paint curtain |
+| `--paint-curtain-duration`, `--paint-curtain-lead`, `--paint-curtain-ease` | 0.8s, 140ms, `var(--paint-circle-ease)` | Champion paint curtain |
 | `--paint-curtain-from`, `--paint-curtain-to` | the polygons of the reveal | Champion paint curtain shapes |
 | `--playoffs-trophy-stroke` | 1.5px | Hero trophy line |
 | `--playoffs-mvp-title-size` | `clamp(32px, 3.4vw, 44px)` | Finals MVP H2 |

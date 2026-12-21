@@ -80,7 +80,7 @@ Reference pairs (away at home), used as the tests of the backend:
 
 - **Logo disc** (ADR 0090): the logo sits centered in a round disc filled with the paint color, with a ring in the ink (6px, 5px on mobile) and a soft drop shadow (`0 30px 50px` at 35%, spread 6px at every width); the logo has no outline. The logo is a centered square of 70.71% of the disc (212px desktop, 106px mobile), never clipped. On desktop the disc's box is 300px, 125px below the first line, 112px above the timeline and 107px from the right edge.
 - **Nav**: the links, the current underline, the search trigger, the menu button and the brand mark (a one-color mask of `/logo-mark.svg`) follow the ink. The nav dropdown and the season selector keep their own surfaces and colors.
-- **Reveal**: a circle grows from the logo center over the header on the Cup (a diagonal curtain on the Finals champion hero, ease `linear` through its alias, see `docs/design-playoffs.md`), ending at the header's farthest corner from the logo, linear, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
+- **Reveal**: a circle grows from the logo center over the header on the Cup (a diagonal curtain on the Finals champion hero, the same ease through its alias, see `docs/design-playoffs.md`), ending at the header's farthest corner from the logo, in 0.9s with `cubic-bezier(0.3, 0.6, 0.3, 1)`, once when the header appears, never on scroll; the texts, tags, rules and nav move to the ink over the same time and easing. Under reduced motion, or without animation support, the painted header shows at once.
 - The glow and the outline text are not drawn; the champion bar's primary half is drawn in `--color-bg`.
 
 ## Home hero
@@ -206,7 +206,7 @@ Behavior of `TeamMark`:
 | Parallax | The existing parallax may stay |
 | Focus | `:focus-visible` as on the home; the selector buttons are keyboard operable |
 | Reduced motion | See Edge cases |
-| Champion paint reveal | A circle from the logo grows over the header from 0 to the header's farthest corner from the logo in 1.8s, linear, once on mount; the texts, tags, rules and nav move to the ink over the same time |
+| Champion paint reveal | A circle from the logo grows over the header from 0 to the header's farthest corner from the logo in 0.9s, `cubic-bezier(0.3, 0.6, 0.3, 1)`, once on mount; the texts, tags, rules and nav move to the ink over the same time |
 
 ## Responsive
 
@@ -293,10 +293,10 @@ The champion paint tokens (ADR 0089), all in `tokens.css`:
 | `--paint-disc-shadow` | `0 30px 50px var(--paint-ring-width) rgba(0, 0, 0, 0.35)` |
 | `--paint-disc-logo-size` | `70.71%` |
 | `--paint-bar-primary` | `var(--color-bg)` |
-| `--paint-circle-duration`, `--paint-circle-ease` | 1.8s, `linear` |
+| `--paint-circle-duration`, `--paint-circle-ease` | 0.9s, `cubic-bezier(0.3, 0.6, 0.3, 1)` |
 | `--paint-circle-from` | 0% |
-| `--paint-curtain-duration`, `--paint-curtain-lead` | 1.3s, 140ms |
-| `--paint-curtain-ease` | `var(--paint-circle-ease)` (`linear`) |
+| `--paint-curtain-duration`, `--paint-curtain-lead` | 0.8s, 140ms |
+| `--paint-curtain-ease` | `var(--paint-circle-ease)` (`cubic-bezier(0.3, 0.6, 0.3, 1)`) |
 | `--paint-curtain-from`, `--paint-curtain-to` | `polygon(130% 0, 130% 0, 110% 100%, 110% 100%)`, `polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)` |
 | `--brand-mark-mask` | `url('/logo-mark.svg')` |
 

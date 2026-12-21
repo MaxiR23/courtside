@@ -5,6 +5,7 @@
 // Tested:
 // - Every token from docs/design.md is defined with its spec value
 // - No token is defined twice
+// - The paint curve is written once and the three paint reveals share it
 // - The file holds only the :root rule
 // - No token is redeclared elsewhere in web/src
 //
@@ -783,16 +784,16 @@ const expected: Record<string, string> = {
 	'--paint-disc-shadow': '0 30px 50px var(--paint-ring-width) rgba(0, 0, 0, 0.35)',
 	'--paint-disc-logo-size': '70.71%',
 	'--paint-bar-primary': 'var(--color-bg)',
-	'--paint-circle-duration': '1.8s',
-	'--paint-circle-ease': 'linear',
+	'--paint-circle-duration': '0.9s',
+	'--paint-circle-ease': 'cubic-bezier(0.3, 0.6, 0.3, 1)',
 	'--paint-circle-from': '0%',
-	'--paint-curtain-duration': '1.3s',
+	'--paint-curtain-duration': '0.8s',
 	'--paint-curtain-lead': '140ms',
 	'--paint-curtain-ease': 'var(--paint-circle-ease)',
 	'--paint-curtain-from': 'polygon(130% 0, 130% 0, 110% 100%, 110% 100%)',
 	'--paint-curtain-to': 'polygon(-30% 0, 130% 0, 110% 100%, -50% 100%)',
-	'--paint-star-duration': '1360ms',
-	'--paint-star-ease': 'cubic-bezier(0.3, 0.6, 0.3, 1)',
+	'--paint-star-duration': '0.9s',
+	'--paint-star-ease': 'var(--paint-circle-ease)',
 	'--paint-star-shape':
 		'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
 	'--paint-star-from': '0',
@@ -852,6 +853,16 @@ describe('design tokens', () => {
 	it('defines each token only once', () => {
 		const names = parseDeclarations(tokensCss).map(([name]) => name);
 		expect(new Set(names).size).toBe(names.length);
+	});
+
+	it('writes the paint curve once and shares it across the three reveals', () => {
+		const declarations = parseDeclarations(tokensCss);
+		const curve = 'cubic-bezier(0.3, 0.6, 0.3, 1)';
+		const written = declarations.filter(([, value]) => value === curve).map(([name]) => name);
+		expect(written).toEqual(['--paint-circle-ease']);
+		const values = Object.fromEntries(declarations);
+		expect(values['--paint-curtain-ease']).toBe('var(--paint-circle-ease)');
+		expect(values['--paint-star-ease']).toBe('var(--paint-circle-ease)');
 	});
 
 	it('holds only the :root rule', () => {

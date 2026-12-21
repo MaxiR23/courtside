@@ -1,6 +1,6 @@
 # 0090. Champion logo disc
 
-- Status: Accepted
+- Status: Superseded by 0093 for the reveal circle's easing only
 - Date: 2026-12-20
 
 ## Context

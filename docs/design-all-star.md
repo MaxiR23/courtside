@@ -73,7 +73,7 @@ The hero, drawn by `PageHeader`. On desktop the season selector is on the first 
 
 ### Hero, after
 
-Painted (ADR 0092): the header is `--allstar-pearl` (`#d3d5d6`) with the dark ink, revealed once by a turning star from the center of the MVP plate (a ten-point star, -20deg to 16deg, 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, its points ending at the header's farthest corner, a solid pearl layer fading in over the last quarter; none under reduced motion). The tags, kicker, title, score, stat rules, buttons and nav take the dark ink; no divider line under it. On desktop the nav row sits at `--allstar-header-nav-top` (the Cup's 9px) and the first line at `--allstar-header-first-line-offset` (27px). The tag is semibold at `--caption-size` with `--allstar-tag-padding-painted`. `before` and `live` are not painted. The Hero stats are three cells, each with its own 1px dark top rule and no bottom rule. The buttons keep their content width. The values below are the unpainted ones where not restated.
+Painted (ADR 0092): the header is `--allstar-pearl` (`#d3d5d6`) with the dark ink, revealed once by a turning star from the center of the MVP plate (a ten-point star, -20deg to 16deg, 0.9s, `cubic-bezier(0.3, 0.6, 0.3, 1)`, its points ending at the header's farthest corner, a solid pearl layer fading in over the last quarter; none under reduced motion). The tags, kicker, title, score, stat rules, buttons and nav take the dark ink; no divider line under it. On desktop the nav row sits at `--allstar-header-nav-top` (the Cup's 9px) and the first line at `--allstar-header-first-line-offset` (27px). The tag is semibold at `--caption-size` with `--allstar-tag-padding-painted`. `before` and `live` are not painted. The Hero stats are three cells, each with its own 1px dark top rule and no bottom rule. The buttons keep their content width. The values below are the unpainted ones where not restated.
 
 - Left column:
   - An outline tag "All-Star {year}" (Barlow Condensed 600, 14px, .1em, accent border, accent-light text) and a meta line (12px, uppercase, muted): date · venue.
@@ -243,7 +243,7 @@ Same size, letter spacing and truncation as the other stage tags: 11px, .16em, u
 | Live dots | 7px, 1.4s pulse (opacity 1 to .35, scale 1 to .7); static under reduced motion |
 | "Every game", "Follow the games", "Box score and highlights →" | Smooth scroll to `#games` with a 24px offset (64px on mobile) |
 | "All-Star MVP" and the mobile MVP plate | Scroll to `#mvp` |
-| Painted header reveal (after) | A turning star from the MVP plate, 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, once on mount; the ink moves over the same time; the mobile sticky bar is pearl at 92% with the blur at rest and see-through while the star plays; none under reduced motion |
+| Painted header reveal (after) | A turning star from the MVP plate, 0.9s, `cubic-bezier(0.3, 0.6, 0.3, 1)`, once on mount; the ink moves over the same time; the mobile sticky bar is pearl at 92% with the blur at rest and see-through while the star plays; none under reduced motion |
 | Box tabs | Switch the team; the active tab has a 2px accent bottom bar |
 | Photos | Background image over an initials layer |
 | Focus | `:focus-visible` 2px accent outline (`--focus-ring-width`, `--focus-ring-offset`) |
@@ -282,7 +282,7 @@ To add to `web/src/lib/styles/tokens.css` in the implementing issue. Values not 
 | Weights (existing tokens) | bold | Painted title, score, stat values, MVP name and watermark; Games row names and scores. The meta line after the tag is drawn as a muted `Kicker` when painted |
 | `--allstar-hero-*-painted`, `--allstar-plate-*-painted`, `--allstar-mvp-name-size-painted`, `--allstar-button-gap-painted`, `--allstar-watermark-ink-painted` | see `tokens.css` | The painted hero and plate geometry and tones |
 | `--allstar-header-bg-painted`, `--allstar-plate-scrim-painted` | pearl at 92%, plate tone to transparent | The mobile sticky bar and the name scrim |
-| `--paint-star-*` | 1360ms, `cubic-bezier(0.3, 0.6, 0.3, 1)`, the shape, -20deg to 16deg, 13 frames, settle 0.75 | The star reveal |
+| `--paint-star-*` | 0.9s, `var(--paint-circle-ease)` (`cubic-bezier(0.3, 0.6, 0.3, 1)`), the shape, -20deg to 16deg, 13 frames, settle 0.75 | The star reveal |
 | `--allstar-selected-bar`, `--allstar-selected-ring` | the cards' selected shadows | Selected card and row |
 | `--allstar-games-*` | see `tokens.css` | The after Games rows list (title size, label column, name size, row padding, loser opacity, dash) |
 | `--allstar-hero-title-size` | `clamp(72px, 11vw, 176px)` | Hero h1 |

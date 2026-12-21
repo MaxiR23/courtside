@@ -674,7 +674,7 @@ describe('CupHeader champion paint (ADR 0089)', () => {
 	});
 
 	it('plays the reveal once and not again when the header updates', async () => {
-		document.documentElement.style.setProperty('--paint-circle-duration', '1.8s');
+		document.documentElement.style.setProperty('--paint-circle-duration', '0.9s');
 		const animate = vi.fn(() => ({ cancel: () => {} }));
 		proto.animate = animate;
 		vi.stubGlobal('matchMedia', () => ({ matches: false }));
